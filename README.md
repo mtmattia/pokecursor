@@ -90,4 +90,8 @@ La versione Mac non è ancora stata provata su un Mac vero.
 
 ---
 
-Progetto amatoriale, non ufficiale e non collegato ai proprietari dei marchi.
+## Diritti e marchi
+
+Tutto ciò che riguarda Pokémon (nomi, personaggi, modelli, immagini e marchi) è di proprietà esclusiva di Nintendo / Game Freak / Creatures Inc.
+
+PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ai proprietari dei marchi, né approvato o sponsorizzato da loro. Il repository contiene solo il codice del programma, senza modelli 3D né altro materiale preso dai giochi.
