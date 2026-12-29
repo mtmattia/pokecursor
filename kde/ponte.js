@@ -1,0 +1,37 @@
+// Script KWin: comunica a PokeCursor puntatore, schermi, app attiva e app aperte. Caricato e tolto da ponte.py.
+var mandato = "", moto = false;
+function invia(riga) { callDBus("org.pokecursor.Ponte", "/Ponte", "org.pokecursor.Ponte", "Riga", riga); }
+function num() { return Array.prototype.map.call(arguments, function (v) { return Math.round(v); }).join(" "); }
+
+var timer = new QTimer();
+timer.singleShot = true;
+timer.interval = 8;
+function posizione() { moto = false; invia("c " + num(workspace.cursorPos.x, workspace.cursorPos.y)); }
+timer.timeout.connect(posizione);
+workspace.cursorPosChanged.connect(function () { if (!moto) { moto = true; timer.start(); } });
+
+function schermi() {
+    var v = workspace.virtualScreenSize, r = "s " + num(v.width, v.height), attivo = workspace.activeWindow ? workspace.activeWindow.output : null;
+    workspace.screens.forEach(function (s) {
+        var g = s.geometry, a = workspace.clientArea(KWin.MaximizeArea, s, workspace.currentDesktop);
+        r += "|" + num(g.x, g.y, g.width, g.height, a.x, a.y, a.width, a.height) + (s === attivo ? " 1" : " 0");
+    });
+    if (r !== mandato) { mandato = r; invia(r); }
+}
+function attiva() {
+    var w = workspace.activeWindow;
+    schermi();
+    if (!w || w.desktopWindow) invia("w 0 ");
+    else if (w.normalWindow || w.dialog || w.fullScreen) invia("w " + w.pid + " " + w.resourceClass);
+}
+function aperte() {
+    var nomi = {};
+    workspace.windowList().forEach(function (w) { if (w.normalWindow && w.resourceClass) nomi[w.pid + " " + w.resourceClass] = 1; });
+    invia("o " + Object.keys(nomi).join("|"));
+}
+workspace.windowActivated.connect(attiva);
+workspace.windowAdded.connect(aperte);
+workspace.windowRemoved.connect(aperte);
+workspace.screensChanged.connect(schermi);
+workspace.virtualScreenGeometryChanged.connect(schermi);
+schermi(); attiva(); aperte(); posizione();

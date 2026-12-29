@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>PokeCursor</AssemblyName>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);CS0109;CS0169;CS0219;CS0649;CS0414;CS0168</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PokeCursor.cs;src/*.cs" />
+    <EmbeddedResource Include="../modelli/mud.bin" LogicalName="Mudkip" />
+    <EmbeddedResource Include="../modelli/litten.bin" LogicalName="Litten" />
+    <EmbeddedResource Include="../modelli/sprig.bin" LogicalName="Sprigatito" />
+    <EmbeddedResource Include="../modelli/pika.bin" LogicalName="Pikachu" />
+    <None Include="ponte.py;ponte.js;../icona.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
