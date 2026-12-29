@@ -1,0 +1,10 @@
+# Modelli di proprieta' di terzi e programmi che li contengono: restano solo sul PC.
+*.bin
+*.exe
+*.zip
+mac/PokeCursor.cs
+mac/PokeCursor.icns
+mac/pub/
+mac/out/
+bin/
+obj/
