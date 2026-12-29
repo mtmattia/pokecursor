@@ -382,14 +382,23 @@ static class Kde {
  SendMenu();break;
  case 'm':
  int id=int.Parse(body)-menuSize;
+ opened=false;lastMenu=null; // un clic chiude il menu, e Plasma puo' aver gia' cambiato la spunta
  if(id>=0&&id<sent.Count){sent[id].OnClick();SendMenu();}break;
+ case 'a':opened=false;if(late)SendMenu();opened=true;break;
  case 'r':reply=body;break;
  case 'x':Busy=Ended=true;break;}}
  // Il menu si rimanda intero quando puo' essere cambiato: dopo un clic e quando si aprono o chiudono app.
+ // Solo se e' diverso dall'ultimo, e mai mentre e' aperto: si chiuderebbero i sottomenu. Plasma dice quando si apre
+ // ma non quando si chiude, quindi dopo un'apertura senza clic le novita' aspettano l'apertura successiva.
+ static bool opened,late;static string lastMenu;
  public static void SendMenu(){
  if(Menu==null)return;
- menuSize+=sent.Count;sent.Clear();Menu.Open();
- var fields=new List<string>{"menu"};Flatten(Menu.Items,0,fields);Send(fields.ToArray());}
+ late=opened;if(late)return;
+ var old=sent;sent=new List<ToolStripItem>();menuSize+=old.Count;Menu.Open();
+ var fields=new List<string>{"menu"};Flatten(Menu.Items,0,fields);
+ var text=new System.Text.StringBuilder();for(int i=1;i<fields.Count;i++)if(i%4!=2)text.Append(fields[i]).Append('\t');
+ if(text.ToString()==lastMenu){menuSize-=old.Count;sent=old;return;}
+ lastMenu=text.ToString();Send(fields.ToArray());}
  static void Flatten(ToolStripItemCollection items,int level,List<string> fields){
  foreach(var item in items.List.ToArray()){
  var m=item as ToolStripMenuItem;if(m!=null)m.Opening();

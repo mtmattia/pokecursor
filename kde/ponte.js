@@ -1,5 +1,5 @@
 // Script KWin: comunica a PokeCursor puntatore, schermi, app attiva e app aperte. Caricato e tolto da ponte.py.
-var mandato = "", moto = false;
+var mandato = "", elenco = null, moto = false;
 function invia(riga) { callDBus("org.pokecursor.Ponte", "/Ponte", "org.pokecursor.Ponte", "Riga", riga); }
 function num() { return Array.prototype.map.call(arguments, function (v) { return Math.round(v); }).join(" "); }
 
@@ -27,7 +27,9 @@ function attiva() {
 function aperte() {
     var nomi = {};
     workspace.windowList().forEach(function (w) { if (w.normalWindow && w.resourceClass) nomi[w.pid + " " + w.resourceClass] = 1; });
-    invia("o " + Object.keys(nomi).join("|"));
+    // Anche il menu dell'icona e' una finestra: si avvisa solo se le app sono davvero cambiate.
+    var r = "o " + Object.keys(nomi).join("|");
+    if (r !== elenco) { elenco = r; invia(r); }
 }
 workspace.windowActivated.connect(attiva);
 workspace.windowAdded.connect(aperte);

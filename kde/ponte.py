@@ -103,6 +103,7 @@ class Vassoio:
         self.icona = QSystemTrayIcon(QIcon(os.path.join(QUI, "icona.png")))
         self.menu = QMenu()
         self.icona.setContextMenu(self.menu)
+        self.menu.aboutToShow.connect(lambda: manda("a "))
         self.resto = b""
 
     def leggi(self):
@@ -158,7 +159,6 @@ def main():
         signal.signal(segnale, signal.SIG_IGN)
     app = QApplication(sys.argv)
     app.setApplicationName("PokeCursor")
-    app.setDesktopFileName("pokecursor")
     app.setQuitOnLastWindowClosed(False)
     bus = QDBusConnection.sessionBus()
     ponte = Ponte()
