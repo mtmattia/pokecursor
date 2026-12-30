@@ -2085,19 +2085,33 @@ class PokeCursor:Form {
  barSeen=h;barWas=false;if(h==zero)return false;
  foreach(int id in new[]{32512,32514,32515,32516,32640,32641,32642,32643,32644,32645,32646,32648,32649,32650,32651})if(h==LoadCursor(zero,(IntPtr)id))return false;
  Info i;if(!GetIconInfo(h,out i))return false;
- try{using(var b=Image.FromHbitmap(i.mask))barWas=BarShape(b,i.color==zero,i.x,i.y);}
+ try{using(var b=Image.FromHbitmap(i.mask)){bool[,] on=i.color==zero?null:Solid(i.color);barWas=BarShape(on??Drawn(b,i.color==zero),i.x,i.y);}}
  catch(Exception){}
  finally{DeleteObject(i.mask);if(i.color!=zero)DeleteObject(i.color);}
  return barWas;}
- static bool BarShape(Bitmap b,bool twoPlanes,int hx,int hy){
- int w=b.Width,h=twoPlanes?b.Height/2:b.Height,l=w,r=-1,top=h,bottom=-1;var from=new int[h];var to=new int[h];
- for(int y=0;y<h;y++){from[y]=w;to[y]=-1;for(int x=0;x<w;x++){
- bool on=(b.GetPixel(x,y).ToArgb()&0xffffff)==0||twoPlanes&&(b.GetPixel(x,y+h).ToArgb()&0xffffff)!=0;
- if(on){from[y]=Math.Min(from[y],x);to[y]=x;l=Math.Min(l,x);r=Math.Max(r,x);top=Math.Min(top,y);bottom=y;}}}
+ // The points a pointer covers. Old pointers say it with their mask; coloured ones, such as those of Illustrator and of web pages, with their own transparency, and their mask may be blank.
+ static bool[,] Drawn(Bitmap b,bool twoPlanes){
+ int w=b.Width,h=twoPlanes?b.Height/2:b.Height;var on=new bool[w,h];
+ for(int y=0;y<h;y++)for(int x=0;x<w;x++)on[x,y]=(b.GetPixel(x,y).ToArgb()&0xffffff)==0||twoPlanes&&(b.GetPixel(x,y+h).ToArgb()&0xffffff)!=0;
+ return on;}
+ static bool[,] Solid(IntPtr color){
+ using(var b=Image.FromHbitmap(color)){
+ if(b.PixelFormat!=PixelFormat.Format32bppRgb)return null;
+ int w=b.Width,h=b.Height;var on=new bool[w,h];var row=new int[w];bool any=false;
+ var d=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
+ try{for(int y=0;y<h;y++){Marshal.Copy(new IntPtr(d.Scan0.ToInt64()+(long)y*d.Stride),row,0,w);for(int x=0;x<w;x++){int alpha=row[x]>>24&255;any|=alpha!=0;on[x,y]=alpha>127;}}}
+ finally{b.UnlockBits(d);}
+ return any?on:null;}}
+ static bool BarShape(bool[,] on,int hx,int hy){
+ int w=on.GetLength(0),h=on.GetLength(1),l=w,r=-1,top=h,bottom=-1;var from=new int[h];var to=new int[h];
+ for(int y=0;y<h;y++){from[y]=w;to[y]=-1;for(int x=0;x<w;x++)
+ if(on[x,y]){from[y]=Math.Min(from[y],x);to[y]=x;l=Math.Min(l,x);r=Math.Max(r,x);top=Math.Min(top,y);bottom=y;}}
  int tall=bottom-top+1,wide=r-l+1;
  if(tall<9||wide*1.5>tall||hx<l-1||hx>r+1||hy<top+tall*.2||hy>bottom-tall*.15)return false;
  int ends=0,edge=Math.Max(2,tall/7);
  for(int j=0;j<edge;j++)ends=Math.Max(ends,Math.Min(to[top+j]-from[top+j],to[bottom-j]-from[bottom-j])+1);
+ // The stem runs thin down the middle, with at most a short stroke across it: bent arrows, crosses and hourglasses do not.
+ foreach(int y in new[]{top+tall/4,top+tall/2,bottom-tall/4})if(to[y]<0||Math.Abs(from[y]+to[y]-l-r)>Math.Max(2,wide*.25)||to[y]-from[y]+1>wide*(y==top+tall/2?.8:.65))return false;
  return ends>=wide*.7;}
  void Tick(object sender,EventArgs e){
  t=watch.Elapsed.TotalSeconds;double dt=Math.Min(.08,t-last);last=t;
