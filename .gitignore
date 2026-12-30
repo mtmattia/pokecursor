@@ -1,6 +1,8 @@
 # Modelli di proprieta' di terzi e programmi che li contengono: restano solo sul PC.
 *.bin
 *.exe
+# Questo non contiene modelli.
+!windows/PokeCursor.exe
 *.zip
 mac/PokeCursor.cs
 mac/PokeCursor.icns

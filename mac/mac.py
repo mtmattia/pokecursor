@@ -9,6 +9,7 @@ def r(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a);s=s.replace(a,b)
 cut('// Si compila','using System;','// Made by mac.py from src/PokeCursor.cs: change that one, not this.\n')
+r('Application.StartupPath,"modelli"','Path.GetDirectoryName(Mac.Bundle),"modelli"')
 r('class PokeCursor:Form {','unsafe class PokeCursor:Form {')
 cut(' const string U="user32.dll"',' const int N=',' static short GetAsyncKeyState(int k){return Mac.KeyState(k);}\n')
 r(' IntPtr dc=CreateCompatibleDC(zero);\n','')

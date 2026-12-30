@@ -166,7 +166,7 @@ class PokeCursor:Form {
  oldX=x=p.X-48*zoom;oldY=y=p.Y;prev=p;idle=t;
  ShowWindow(Handle,8);if(wantLaser)laser=Laser();}
  }
- if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;rubAt=-10;settling=makeRoom=false;portalAt=pendingAt=jumpAt=swatUntil=-10;return false;}
+ if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;rubAt=-10;makeRoom=false;portalAt=pendingAt=jumpAt=swatUntil=-10;return false;}
  return true;}
  // Imaginary keyboard: 5 rows of 12 keys, seen from the character's side.
  const int Cols=12,Slots=60,Space=53;
@@ -429,12 +429,12 @@ class PokeCursor:Form {
  if(t-idle>.55)lastTurn=-5;if(k!=0||tap!=0||p!=prev||wheel!=0||loading||FxActive)idle=t;
  if(loading)waitUntil=t+.18;
  busy=t<waitUntil && !dragging && t-crash>2.55;
- if(wheel!=0 && !dragging && !InPortal){spinGoal=wheel>0?Math.Floor(spin+.22)+1:Math.Ceiling(spin-.22)-1;wheel=0;balled=true;wheelAt=t;ballAt=p;settling=makeRoom=false;pendingAt=-10;crash=-5;stamp=-5;purrEnd=t;}
+ if(wheel!=0 && !dragging && !InPortal){spinGoal=wheel>0?Math.Floor(spin+.22)+1:Math.Ceiling(spin-.22)-1;wheel=0;balled=true;wheelAt=t;ballAt=p;makeRoom=false;pendingAt=-10;crash=-5;stamp=-5;purrEnd=t;}
  wheel=0;
  if(!dragging && k==0 && !busy && t-crash>2.55 && !Rolled && p!=prev && !InPortal && !shy)Shake(p);
  else if(k!=0||dragging||busy)lastTurn=-5;
  if(dragging){if(model>2){pendingAt=-10;makeRoom=false;}stamp=-5;FinishRoll();}
- bool hum=(model==0||model>6) && !parked && t<purrEnd && !busy && !dragging && t-crash>2.55;
+ bool hum=!parked && t<purrEnd && !busy && !dragging && t-crash>2.55;
  if(hum!=purring){purring=hum;if(motor!=null){try{if(hum&&!muted&&model==0)motor.PlayLooping();else motor.Stop();}catch(InvalidOperationException){muted=true;}}}
  RollStep(dt);Ball(p,k,dt);Blend(dt);
  keys=k;prev=p;
@@ -505,7 +505,7 @@ class PokeCursor:Form {
  if(!Speaking||InPortal)return;
  float loud=(float)loudC.To(mute?0:level,16,dt),grow=Ease((t-voiceFrom)/.13)*(1-Ease((t-voiceAt-1.35)/.28));
  if(grow<.05f)return;
- string word=mute||level<.004f?"SHH":Voices[model==0?0:family]+(level>.8f&&(model==0||family==2)?"!":"");
+ string word=mute||level<.004f?"SHH":guest?"OHI!":Voices[model==0?0:family]+(level>.8f&&(model==0||family==2)?"!":"");
  float h=(6.2f+12.3f*loud)*(word.Length>6?.84f:1)*zoom*grow*(1+.10f*(1-Ease((t-voiceAt)/.16))),pen=h*.19f,gap=h*.27f+pen*.6f,w=-gap,one;
  foreach(char c in word){Letter(c,out one);w+=one*h+gap;}
  float rx=(w/2+h*.35f)*1.22f+2*zoom*grow,ry=h*1.02f+1.5f*zoom*grow,edge=1.25f*zoom;
@@ -608,21 +608,42 @@ class PokeCursor:Form {
  int model;
  string ModelPath{get{return Path.Combine(Path.GetDirectoryName(pref),"personaggio.txt");}}
  ToolStripMenuItem character;
- void SelectModel(int id,bool save){
- if(id!=0)LoadMesh(id>6?4:id>4?3:id>2?2:1);
- model=id;stamp=-10;
- for(int i=0;i<9;i++)((ToolStripMenuItem)character.DropDownItems[i]).Checked=id==i;
- skins.Enabled=id==0;
- if(save)try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(ModelPath,id.ToString());}
- catch(IOException){tray.ShowBalloonTip(2000,"PokeCursor","Impossibile salvare il personaggio.",ToolTipIcon.Warning);}
+ // Who can be chosen: the cat, drawn by the code, and one entry for every model found at start in the "modelli" folder.
+ // The four known names bring back their characters; any other file moves like the one whose skeleton it uses.
+ class Actor{public string name,file,key;public int model;public bool guest;}
+ List<Actor> cast=new List<Actor>();bool guest;
+ string[] ModelFolders{get{return new[]{Path.Combine(Application.StartupPath,"modelli"),Path.Combine(Path.GetDirectoryName(pref),"modelli")};}}
+ static readonly string[] Known={"mud","litten","sprig","pika"},KnownNames={"Mudkip","Litten","Sprigatito","Pikachu"};
+ void FindActors(){
+ cast.Clear();cast.Add(new Actor{name="Gatto",key="0"});
+ var files=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+ foreach(string dir in ModelFolders)try{
+ if(Directory.Exists(dir))foreach(string f in Directory.GetFiles(dir))if(f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)&&!files.ContainsKey(Path.GetFileNameWithoutExtension(f)))files.Add(Path.GetFileNameWithoutExtension(f),f);
+ }catch(Exception){}
+ for(int i=0;i<4;i++){string f;if(files.TryGetValue(Known[i],out f)&&Skeleton(f)==i+1)
+ for(int s=0;s<2;s++)cast.Add(new Actor{name=KnownNames[i]+(s==1?" Shiny":""),file=f,model=2*i+1+s,key=(2*i+1+s).ToString()});}
+ foreach(var f in files){
+ if(Array.IndexOf(Known,f.Key.ToLowerInvariant())>=0)continue;
+ int kind=Skeleton(f.Value);if(kind==0)continue;
+ for(int s=0;s<(TwoColours(f.Value,kind)?2:1);s++)cast.Add(new Actor{name=f.Key+(s==1?" Shiny":""),file=f.Value,model=2*kind-1+s,key=f.Key+"|"+s,guest=true});}}
+ void SelectModel(int at,bool save){
+ Actor who=cast[at];
+ if(at>0)try{LoadMesh(who.file);}
+ catch(Exception e){
+ tray.ShowBalloonTip(4000,"PokeCursor",who.name+": modello non valido ("+e.Message+")",ToolTipIcon.Warning);
+ character.DropDownItems[at].Enabled=false;SelectModel(0,false);return;}
+ model=who.model;guest=who.guest;stamp=-10;
+ for(int i=0;i<cast.Count;i++)((ToolStripMenuItem)character.DropDownItems[i]).Checked=at==i;
+ skins.Enabled=at==0;
+ if(save)try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(ModelPath,who.key);}
+ catch(Exception){tray.ShowBalloonTip(2000,"PokeCursor","Impossibile salvare il personaggio.",ToolTipIcon.Warning);}
  }
  void CharacterMenu(){
- character=new ToolStripMenuItem("Personaggio");
- string[] names={"Gatto","Mudkip","Mudkip Shiny","Litten","Litten Shiny","Sprigatito","Sprigatito Shiny","Pikachu","Pikachu Shiny"};
- for(int i=0;i<9;i++){int j=i;character.DropDownItems.Add(names[i],null,delegate{SelectModel(j,true);});}
+ character=new ToolStripMenuItem("Personaggio");FindActors();
+ for(int i=0;i<cast.Count;i++){int j=i;character.DropDownItems.Add(cast[i].name.Replace("&","&&"),null,delegate{SelectModel(j,true);});}
  menu.Items.Insert(0,character);
- int id=7;try{if(File.Exists(ModelPath))int.TryParse(File.ReadAllText(ModelPath),out id);}catch(IOException){}
- SelectModel(id>=0&&id<9?id:7,false);}
+ string key="7";try{if(File.Exists(ModelPath))key=File.ReadAllText(ModelPath).Trim();}catch(Exception){}
+ SelectModel(Math.Max(0,cast.FindIndex(delegate(Actor c){return c.key==key;})),false);}
  struct Bone{
  public int parent;
  public V pivot,X,Y,Z,O;
@@ -632,17 +653,44 @@ class PokeCursor:Form {
  struct Vertex{public V p;public int a,b,c,d;public float A,B,D,E,u,v;public byte mat;}
  int family;Bone[] bones; Vertex[] mesh; V[] proj;ushort[] tris;int[] tex;
  // Texture pages, each 256 high: body, eyes, mouth (Litten only), then the same for the shiny colours.
- void LoadMesh(int kind){
- if(family==kind)return;
- bones=new Bone[kind==1?35:kind==2?52:kind==3?66:32];float wide=kind==1||kind==4?256:512;
- using(var br=new BinaryReader(typeof(PokeCursor).Assembly.GetManifestResourceStream(kind==1?"Mudkip":kind==2?"Litten":kind==3?"Sprigatito":"Pikachu"))){
- for(int i=0;i<bones.Length;i++){bones[i].parent=br.ReadInt32();bones[i].pivot=new V(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());}
- int count=br.ReadInt32();tris=new ushort[br.ReadInt32()];mesh=new Vertex[count];float tall=kind==3?512:256;proj=new V[count];
- for(int i=0;i<count;i++)mesh[i]=new Vertex{p=new V(br.ReadSingle(),br.ReadSingle(),br.ReadSingle()),u=br.ReadSingle()*256,v=br.ReadSingle()*256,a=br.ReadByte(),b=br.ReadByte(),c=br.ReadByte(),d=br.ReadByte(),A=br.ReadSingle(),B=br.ReadSingle(),D=br.ReadSingle(),E=br.ReadSingle(),mat=br.ReadByte()};
- for(int i=0;i<count;i++)if(mesh[i].mat==0){mesh[i].u*=wide/256;mesh[i].v*=tall/256;}
- for(int i=0;i<tris.Length;i++)tris[i]=br.ReadUInt16();
- tex=new int[(kind==1?4:kind==3?12:8)*65536];Buffer.BlockCopy(br.ReadBytes(tex.Length*4),0,tex,0,tex.Length*4);
- family=kind;}}
+ // The file does not say its skeleton: only one number of bones and of pages agrees with its length. 0 = not a model.
+ static readonly int[] BoneCount={0,35,52,66,32},PageCount={0,4,8,12,8};
+ static int Skeleton(string file){
+ try{using(var s=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var br=new BinaryReader(s))
+ for(int k=1;k<5;k++){
+ if(s.Length<BoneCount[k]*16+8)continue;
+ s.Position=BoneCount[k]*16;long n=br.ReadInt32(),m=br.ReadInt32();
+ if(n>0&&n<65536&&m>0&&m<3000000&&m%3==0&&s.Length==BoneCount[k]*16+8+41*n+2*m+PageCount[k]*262144L)return k;}
+ }catch(Exception){}
+ return 0;}
+ // Without colours of its own for the second half there is no shiny entry.
+ static bool TwoColours(string file,int kind){
+ try{using(var s=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var br=new BinaryReader(s)){
+ int half=PageCount[kind]*131072;s.Position=s.Length-2L*half;byte[] a=br.ReadBytes(half),b=br.ReadBytes(half);
+ for(int i=0;i<half;i++)if(a[i]!=b[i])return true;}
+ }catch(Exception){}
+ return false;}
+ static float Real(BinaryReader br,float low,float high){float f=br.ReadSingle();if(!(f>=low&&f<=high))throw new InvalidDataException("numero fuori misura");return f;}
+ string loaded;
+ // Everything is checked before it replaces the model in use: a wrong file must not stop the program.
+ void LoadMesh(string file){
+ if(loaded==file)return;
+ int kind=Skeleton(file);if(kind==0)throw new InvalidDataException("file mancante o incompleto");
+ var newBones=new Bone[BoneCount[kind]];float wide=kind==1||kind==4?256:512,tall=kind==3?512:256;
+ using(var br=new BinaryReader(File.OpenRead(file))){
+ for(int i=0;i<newBones.Length;i++){int up=br.ReadInt32();if(i>0&&(up<0||up>=i))throw new InvalidDataException("scheletro");newBones[i].parent=up;newBones[i].pivot=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500));}
+ int count=br.ReadInt32();var newTris=new ushort[br.ReadInt32()];var newMesh=new Vertex[count];
+ for(int i=0;i<count;i++){
+ var v=new Vertex{p=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500)),u=Real(br,0,1)*256,v=Real(br,0,1)*256,a=br.ReadByte(),b=br.ReadByte(),c=br.ReadByte(),d=br.ReadByte(),A=Real(br,0,1.01f),B=Real(br,0,1.01f),D=Real(br,0,1.01f),E=Real(br,0,1.01f),mat=br.ReadByte()};
+ if(Math.Max(Math.Max(v.a,v.b),Math.Max(v.c,v.d))>=newBones.Length)throw new InvalidDataException("osso di un vertice");
+ // The expressions of a face are rows 64 points high, one below the other.
+ if(v.mat>(kind==1?1:kind==4?3:2)||v.mat>0&&kind!=3&&v.v>66)throw new InvalidDataException("materiale o texture di un vertice");
+ if(v.mat==0){v.u*=wide/256;v.v*=tall/256;}
+ newMesh[i]=v;}
+ for(int i=0;i<newTris.Length;i++){newTris[i]=br.ReadUInt16();if(newTris[i]>=count)throw new InvalidDataException("triangolo");}
+ var newTex=new int[PageCount[kind]*65536];byte[] page=br.ReadBytes(newTex.Length*4);if(page.Length!=newTex.Length*4)throw new InvalidDataException("texture");
+ Buffer.BlockCopy(page,0,newTex,0,page.Length);
+ bones=newBones;mesh=newMesh;tris=newTris;tex=newTex;proj=new V[count];family=kind;loaded=file;coatOf=-1;}}
  void Joint(int i,float tilt=0,float twist=0,float leanSide=0){
  Bone b=bones[i],par=bones[b.parent];
  float c=C(tilt),s=S(tilt),m=C(twist),n=S(twist),g=C(leanSide),h=S(leanSide);
@@ -1168,20 +1216,19 @@ class PokeCursor:Form {
  bolts.Clear();thick.Clear();for(int j=0;j<3;j++){float an=-.25f+j*1.25f+.9f*Rnd(id+j*3.3+c*9),r0=3.9f*zoom,r1=r0+(1.6f+2.2f*Rnd(id+j+c*5))*size*zoom;
  Strand(new PointF(collar[c].X+C(an)*r0,collar[c].Y+S(an)*r0),new PointF(collar[c].X+C(an)*r1,collar[c].Y+S(an)*r1),.95f*zoom,.9f*zoom,2,id+j*7+c*31,0);}
  Needle(g,Flat(255,0xff9d00),.5f*zoom);Needle(g,Flat(255,HotC),0);}}
- // Cuddled, Pikachu does not purr: eyes shut, cheeks lit, tiny sparks around them and a small heart that floats up.
+ // Cuddled, the others do not purr: eyes shut and a small heart that floats up. Pikachu's cheeks light up too, with tiny sparks around them.
  double heartAt=-10;
  static void Heart(Graphics g,Color c,float x,float y,float r){
  using(var p=new GraphicsPath())using(var b=new SolidBrush(c)){
  p.AddBezier(x,y+r*.95f,x-r*1.55f,y-r*.05f,x-r*.85f,y-r*1.15f,x,y-r*.38f);
  p.AddBezier(x,y-r*.38f,x+r*.85f,y-r*1.15f,x+r*1.55f,y-r*.05f,x,y+r*.95f);g.FillPath(b,p);}}
  void Cuddle(){
- if(family!=4)return;
  if(purring&&t-heartAt>1.5)heartAt=t;
  double u=(t-heartAt)/1.35;bool love=u>=0&&u<1&&!dragging&&!InPortal&&t-crash>2.55;
  if(!purring&&!love)return;
  using(var g=Graphics.FromImage(frame)){
  g.SmoothingMode=SmoothingMode.AntiAlias;
- if(purring&&(long)Math.Floor(t*11)%3!=2)Charge(g,Math.Floor(t*11)*17.3,.8f);
+ if(family==4&&purring&&(long)Math.Floor(t*11)%3!=2)Charge(g,Math.Floor(t*11)*17.3,.8f);
  if(love){
  float grow=Ease(u/.18)*(1-Ease((u-.78)/.22)),r=5.4f*zoom*grow*(1+.08f*S(t*9)),X=mouth.X+(7*S(u*5)-3*S(yaw))*zoom*.6f,Y=mouth.Y-(27+15*(float)u)*zoom;
  if(r>.4f){Heart(g,Color.White,X,Y,r+1.7f*zoom*grow);Heart(g,Flat(255,0xf0465a),X,Y,r);}}}}
@@ -1637,7 +1684,7 @@ class PokeCursor:Form {
  bool invited=rubIn>9&&wash>.3f;if(invited&&rest>.8)rest+=2*dt;
  if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>110*zoom)rubIn=0;
  if(rubIn>9&&wash<.12f){
- rubIn=0;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;rest=0;settling=makeRoom=false;mode=0;pace=new Channel();
+ rubIn=0;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;rest=0;makeRoom=false;mode=0;pace=new Channel();
  double dx=p.X-x;rubDir=Math.Abs(dx)>9*zoom?Math.Sign(dx):S(yaw)>=0?1:-1;RubLeg(.30);}
  }else{
  double follow=1-Math.Exp(-dt*13);rubX+=(p.X-rubX)*follow;rubY+=(p.Y-rubY)*follow;
@@ -1663,8 +1710,8 @@ class PokeCursor:Form {
  // ---- Movement. mode 0 stands and looks, 1 walks softly after a slow pointer, 2 runs.
  const double Leash=62;
  int mode;
- bool turning,settling,makeRoom,ripStarted;
- double pointerV,rest,settleAt,settleV,impactAt=-10,pendingAt=-10,portalAt=-10,burstAt=-10,restYaw=.48;
+ bool turning,makeRoom,ripStarted;
+ double pointerV,rest,impactAt=-10,pendingAt=-10,portalAt=-10,burstAt=-10,restYaw=.48;
  int burst,side=1,pendingAction;
  float lookUp,lookSide;Channel lookUpC,lookSideC;
  float pivot,claw,hop,hopPitch;
@@ -1676,6 +1723,7 @@ class PokeCursor:Form {
  const double RipIn=1.0,RipOut=.95;
  double PortalAge{get{return (t-portalAt)*1.7;}}
  bool InPortal{get{return PortalAge<RipIn+RipOut;}}
+ // Below the pointer the cat, seen from the front, rises towards it: Step adds a little distance there.
  // How far it stays from the pointer: enough to see what is being clicked, near enough for the effects to fit in the window.
  new double Margin(double dx,double dy){return model>0?Math.Min(Mid-42,112*zoom):Math.Max(46,72*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
  double Follow(double dt,double gap,bool hold){
@@ -1708,7 +1756,7 @@ class PokeCursor:Form {
  bool text=t-textAt<.2,fresh=pressed!=0||(k&~keysBefore)!=0;keysBefore=k;
  if(fresh&&!dragging){
  textPress=text&&!InPortal&&!parked;textEnd=-10;
- if(textPress){selA=selB=p;crash=-5;purrEnd=t;pendingAt=-10;balled=makeRoom=settling=false;FinishRoll();}}
+ if(textPress){selA=selB=p;crash=-5;purrEnd=t;pendingAt=-10;balled=makeRoom=false;FinishRoll();}}
  if(textPress){selB=p;if(k==0&&!fresh){textPress=false;textEnd=t;}}
  else if(textEnd>0){
  // The selection stays readable until the pointer goes on to something else.
@@ -1736,7 +1784,7 @@ class PokeCursor:Form {
  void Act(Point p){
  if(parked||shy)return;
  if(model==0){Paw(p);return;}
- down=p;settling=false;
+ down=p;
  double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
  if(range>150*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
  pendingAt=-10;stamp=t;rest=0;makeRoom=true;}
@@ -1769,7 +1817,7 @@ class PokeCursor:Form {
  void Paw(Point p){
  if(Jumping)return;
  double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
- settling=makeRoom=false;
+ makeRoom=false;
  if(range>230*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;down=p;return;}
  pendingAt=-10;stamp=t;down=p;mode=0;pace=new Channel();
  pawLeft=action!=0;pawRight=action!=1;mirrored=C(yaw)>0;
@@ -1803,7 +1851,7 @@ class PokeCursor:Form {
  void StartPortal(Point p){
  portalAt=t;side=S(yaw)>=0?1:-1;
  if(x+100*zoom>desk.Right)side=-1;else if(x-100*zoom<desk.Left)side=1;
- stamp=crash=purrEnd=waitUntil=impactAt=pendingAt=jumpAt=swatUntil=-10;rest=0;rubAt=-10;settling=makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
+ stamp=crash=purrEnd=waitUntil=impactAt=pendingAt=jumpAt=swatUntil=-10;rest=0;rubAt=-10;makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
  // Short scripted moves write the pose directly; the pointer cannot interrupt them.
  void Choreography(double dt){
  claw=hop=hopPitch=0;
@@ -1878,9 +1926,9 @@ class PokeCursor:Form {
  double delta=Ang(Math.Atan2(dx,dy)-yaw);
  rubStep=0;Rub(p,mx,my,range,model==0&&!shy&&!parked&&!InPortal&&!Jumping&&!Swatting&&!dragging&&!busy&&k==0&&!Rolled&&t-crash>2.55&&t-stamp>.6&&doze<.4f&&mode<2&&!running,dt);
  bool scripted=InPortal||Jumping||Rubbing,frozen=t-crash<2.55||busy||purring;
- double margin=parked||shy?0:Margin(dx,dy*ca),gap=Math.Max(0,range-margin);
+ double margin=parked||shy?0:Margin(dx,dy*ca)+(model==0?zoom*Math.Max(16*dy,-34*dy)*ca/Math.Max(1,range):0),gap=Math.Max(0,range-margin);
  if(t-pendingAt<1.2&&!shy&&(model>0?gap<20*zoom:range<205*zoom)&&!scripted&&!parked){action=pendingAction;Act(model>0?p:down);scripted=scripted||Jumping;}
- Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||settling||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
+ Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
  if(wary)frozen=true;
  // Rest: sit, wash, sleep.
  bool acting=InTheWay||(model>0||rest<=0)&&(k!=0||t-stamp<.6||Swatting)||dragging||FxActive||scripted||Rolled||frozen;
@@ -1890,15 +1938,12 @@ class PokeCursor:Form {
  else rest+=dt;
  }else{
  RestClock(dt,gap>20*zoom,acting);
- if(settling&&(acting||gap>42*zoom||mode>0||Jumping))settling=false;
- if(!settling&&rest<=0&&!acting&&!makeRoom&&mode==0&&t-idle>.7&&t-stamp>1.2&&sit<.05f&&doze<.05f){
- if(shy){side=x>p.X?1:-1;restYaw=(model>0?-.62:-1.1)*side;rest=.0001;}
- else{
- settling=true;settleAt=t;settleV=0;
- Rectangle s=Screen.FromPoint(p).Bounds;
- side=p.X+margin+48*zoom>s.Right?-1:1;}}}
+ // It sits down where it stopped, and only turns to show its face.
+ if(rest<=0&&!acting&&!makeRoom&&mode==0&&t-idle>.7&&t-stamp>1.2&&sit<.05f&&doze<.05f){
+ side=Math.Abs(x-p.X)>12*zoom?x>p.X?1:-1:S(yaw)>0?-1:1;
+ restYaw=(model>0?-.62:-1.1)*side;rest=.0001;}}
  bool low=sit>.14f||doze>.14f||typing>.1f;
- bool hold=balled||frozen||dragging||scripted||settling||parked||low||Swatting;
+ bool hold=balled||frozen||dragging||scripted||parked||low||Swatting;
  if(InTheWay&&gap>12*zoom&&!hold)mode=2;
  double step=Follow(dt,gap,hold);
  double aim=dist0(dx,dy)>5&&!frozen&&!dragging&&!scripted&&!parked&&!Rolled&&rest<=0?Ang((shy&&gap>7*zoom?Math.Atan2(dest.X-x,(dest.Y-y)/ca):Facing(p.X-x,(p.Y-y)/ca))-yaw):0,limit=mode==2?18:mode==1?10:6;
@@ -1906,19 +1951,6 @@ class PokeCursor:Form {
  // Turn first, then go: no sideways sliding.
  double facing=Math.Max(.12,Math.Cos(delta)),ratio=step*facing/range;
  x+=dx*ratio;y+=dy*ca*ratio;}
- else if(settling){
- double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=model>0?Margin(1,0):66*zoom;
- double th=Math.Atan2(oy,ox),left=Ang((side>0?0:Math.PI)-th);
- double way=Math.Abs(left)*R+Math.Abs(goal-R);
- if(way<5||t-settleAt>4.5){
- restYaw=(model>0?-.62:-1.1)*side;aim=Ang(restYaw-yaw);
- if(Math.Abs(aim)<.13||t-settleAt>5.5){settling=false;rest=.0001;}
- }else{
- settleV+=(Math.Min(235*zoom,45*zoom+way*5.5)-settleV)*(1-Math.Exp(-dt*10));
- double q=settleV*dt/way,nt=th+left*q,nr=R+(goal-R)*Math.Min(1,q*1.6);
- double sx=p.X+nr*Math.Cos(nt)-x,sy=p.Y+nr*Math.Sin(nt)-y;
- aim=Ang(Math.Atan2(sx,sy/ca)-yaw);limit=10;
- double f=Math.Max(.08,Math.Cos(aim));x+=sx*f;y+=sy*f;}}
  else if(makeRoom&&!hold&&k==0){
  double d=Math.Max(0,margin-range);
  if(d<1.5||mode>0)makeRoom=false;
@@ -1941,7 +1973,7 @@ class PokeCursor:Form {
  double v=Math.Sqrt(dragVX*dragVX+dragVY*dragVY);
  aim=v>45?Ang(Math.Atan2(dragVX,dragVY)-yaw):0;limit=1.5+Math.Min(6,v/70);}
  if(Swatting)aim=0;
- if(!turning&&Math.Abs(aim)>(mode>0||settling||dragging?.05:.42))turning=true;
+ if(!turning&&Math.Abs(aim)>(mode>0||dragging?.05:.42))turning=true;
  else if(turning&&Math.Abs(aim)<.035)turning=false;
  double rate=turnRate.To(turning?Math.Max(-limit,Math.Min(limit,aim*9)):0,24,dt)*(1-doze)*(spin==0&&!wary&&!scripted?1:0);
  yaw+=rate*dt;

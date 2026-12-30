@@ -4,46 +4,59 @@ Un piccolo compagno animato che segue il puntatore del mouse sul desktop, per Wi
 
 - Cammina, corre, si siede, si lava e dorme quando il mouse sta fermo.
 - C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi, salta se sei lontano e, se avvicini piano il puntatore, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
+- Se muovi un po' il puntatore avanti e indietro gli fai le coccole: il gatto fa le fusa, gli altri fanno le feste con un cuoricino.
 - Clic sinistro, destro e centrale: un effetto diverso per ogni personaggio. Con la rotella si appallottola.
 - Se scrivi, va nell'angolo e batte su una piccola tastiera.
 - Si sposta dal testo che stai leggendo o selezionando (Windows e Mac).
 - Quando il computer è in attesa gli occhi diventano spirali (solo Windows).
 - Cambiando il volume esce una nuvoletta che cresce e si rimpicciolisce.
 
+- Puoi aggiungere **personaggi tuoi**, senza ricompilare: vedi la [guida ai modelli](GUIDA-MODELLI.md).
+
 Personaggio, dimensioni e app in cui nasconderlo si scelgono dall'icona vicino all'orologio.
 
 I tasti servono solo a muovere le zampe: restano in memoria, non vengono salvati né inviati.
 
-## Come compilare e usare il programma
+## Windows: programma pronto
 
-Qui c'è solo il codice: non c'è un programma pronto da scaricare, va compilato sul proprio computer.
+Scarica [PokeCursor.exe](https://github.com/mtmattia/pokecursor/raw/main/windows/PokeCursor.exe) (Windows a 64 bit), mettilo in una cartella tua e aprilo: non va installato. L'icona è vicino all'orologio.
+
+All'inizio c'è solo il gatto, perché nel programma non ci sono modelli. Per aggiungere altri personaggi crea accanto una cartella `modelli` e mettici i tuoi `.bin`: vedi la [guida ai modelli](GUIDA-MODELLI.md).
+
+Il programma non ha una firma digitale, quindi Windows potrebbe mostrare un avviso. Se preferisci, puoi compilarlo da solo come spiegato qui sotto.
+
+## Come compilare il programma
+
+Per Mac e Linux non c'è un programma pronto: va compilato sul proprio computer.
 
 ### 1. Scaricare il codice
 
 Premi **Code → Download ZIP** in cima a questa pagina ed estrai lo zip in una cartella, per esempio `C:\PokeCursor`.
 
-### 2. Aggiungere i modelli 3D
+### 2. Aggiungere i modelli 3D (facoltativo)
 
-**I modelli non sono inclusi e senza non si compila.** Il gatto è disegnato dal codice e non ne ha bisogno, ma il programma li include tutti e quattro. I personaggi Pokémon appartengono a Nintendo / Game Freak / Creatures Inc. e non possono essere distribuiti qui: per favore non chiederli e non caricarli nelle segnalazioni.
+Il gatto è disegnato dal codice e c'è sempre. Gli altri personaggi sono file `.bin` che il programma legge all'avvio dalla cartella `modelli`: si aggiungono e si tolgono senza ricompilare.
 
-Crea una cartella `modelli` accanto a `compila.ps1` e mettici quattro file tuoi, che hai il diritto di usare:
+**Per creare un personaggio tuo segui la [guida ai modelli](GUIDA-MODELLI.md).**
 
-| File | Ossa | Texture (blocchi da 256×256) |
+La cartella `modelli` può stare accanto al programma oppure in quella personale:
+
+| Sistema | Accanto al programma | Cartella personale |
+|---|---|---|
+| Windows | vicino a `PokeCursor.exe` | `%LOCALAPPDATA%\PokeCursor\modelli` |
+| Mac | vicino a `PokeCursor.app` | `~/Library/Application Support/PokeCursor/modelli` |
+| KDE | `kde/bin/modelli` | `~/.local/share/PokeCursor/modelli` |
+
+**Qui non c'è nessun modello.** I personaggi Pokémon appartengono a Nintendo / Game Freak / Creatures Inc. e non possono essere distribuiti qui: per favore non chiederli e non caricarli nelle segnalazioni. Se hai file tuoi, che hai il diritto di usare, questi quattro nomi attivano movimenti ed effetti già pronti:
+
+| File | Ossa | Immagini 256×256 |
 |---|---|---|
 | `mud.bin` | 35 | 4 |
 | `litten.bin` | 52 | 8 |
 | `sprig.bin` | 66 | 12 |
 | `pika.bin` | 32 | 8 |
 
-Ogni file contiene, uno dopo l'altro e in little-endian:
-
-1. per ogni osso: indice del genitore (int32) e perno x, y, z (3 float32);
-2. numero di vertici e numero di indici (2 int32);
-3. per ogni vertice, 41 byte: posizione (3 float32), u e v (2 float32), 4 ossa (4 byte), 4 pesi (4 float32), materiale (1 byte);
-4. gli indici dei triangoli (uint16);
-5. le texture, un int32 `0xAARRGGBB` per pixel.
-
-Le animazioni muovono ossa precise, quindi un modello diverso deve avere lo stesso scheletro, oppure vanno adattate le pose in `src/PokeCursor.cs`.
+Il formato è descritto in fondo alla guida.
 
 #### Se hai già un modello in zip che hai il diritto di usare
 
@@ -85,7 +98,7 @@ Non serve installare nulla: si usa il compilatore di .NET Framework 4 già prese
 
 3. Quando compare `Fatto: PokeCursor.exe`, apri `PokeCursor.exe`. L'icona è vicino all'orologio: da lì scegli personaggio e dimensioni, oppure **Esci**.
 
-Se compare `Manca modelli\...bin`, manca uno dei file del punto 2. Se la compilazione non riesce a scrivere `PokeCursor.exe`, chiudi prima il programma già aperto.
+Se la compilazione non riesce a scrivere `PokeCursor.exe`, chiudi prima il programma già aperto.
 
 ### 3b. Mac
 
@@ -126,7 +139,7 @@ Serve **KDE Plasma 6 in sessione Wayland**. È provato su CachyOS (Arch) con Pla
    sudo pacman -S --needed dotnet-sdk python-pyqt6 libpulse cairo libx11 libxfixes xorg-xwayland
    ```
 
-2. Apri un terminale nella cartella del progetto, quella con `README.md`, con i quattro modelli già in `modelli` (punto 2), e compila:
+2. Apri un terminale nella cartella del progetto, quella con `README.md`, e compila:
 
    ```sh
    sh kde/compila.sh
@@ -172,7 +185,7 @@ Differenze rispetto a Windows:
 - non riconosce il cursore di testo, quindi non si sposta da quello che stai leggendo o selezionando, né quello di attesa;
 - con il touchpad non vede lo scorrimento con due dita né il tocco usato come clic, solo i pulsanti veri.
 
-Se compare `Manca modelli/...bin`, manca uno dei file del punto 2.
+I file `.bin` che si trovano nella cartella `modelli` del progetto vengono copiati in `kde/bin/modelli` quando compili.
 
 ---
 
@@ -180,4 +193,4 @@ Se compare `Manca modelli/...bin`, manca uno dei file del punto 2.
 
 Tutto ciò che riguarda Pokémon (nomi, personaggi, modelli, immagini e marchi) è di proprietà esclusiva di Nintendo / Game Freak / Creatures Inc.
 
-PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ai proprietari dei marchi, né approvato o sponsorizzato da loro. Il repository contiene solo il codice del programma, senza modelli 3D né altro materiale preso dai giochi.
+PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ai proprietari dei marchi, né approvato o sponsorizzato da loro. Il repository contiene il codice e il programma per Windows, senza modelli 3D, immagini o suoni presi dai giochi.
