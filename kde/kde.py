@@ -38,7 +38,7 @@ r('Screen.FromHandle(cached==zero?GetForegroundWindow():cached).WorkingArea', 'K
 cut(' CI ci=new CI', ' Step(p,k,dt,loading);', ' bool loading=false;Loud(Kde.Volume,Kde.Mute);\n')
 cut(' IntPtr b=Compose()', ' protected override void OnShown', ' if(!Present(Compose(),new Point((int)Math.Round(screenX)-Mid,(int)Math.Round(screenY)-Mid)))Close();\n }\n')
 cut(' raw=RegisterRawInputDevices', ' menu=new ContextMenuStrip()', ' raw=StartInput();\n')
-cut(' var dot=menu.Items.Add("Puntatore laser")', ' menu.Items.Add("Piccolo"', ' AddInputNote();\n')
+cut(' var dot=menu.Items.Add("Puntatore laser")', ' SizeMenu();', ' AddInputNote();\n')
 cut(' [STAThread] static void Main', ' bool first;', ' static void Main(string[] args){\n')
 r(' Process.Start(Application.ExecutablePath,"guard "+Process.GetCurrentProcess().Id);\n', '')
 r('DeleteDC(m.dc);', 'm.FreePlatform();')

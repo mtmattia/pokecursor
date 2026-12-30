@@ -58,12 +58,9 @@ cut(' void Tick(object sender','\n [STAThread]',r'''
  internal void Begin(){
  prev=Mac.Pointer();oldX=x=prev.X-48;oldY=y=prev.Y;motor=Purr();
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
- var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=true,CheckOnClick=true};
- audio.CheckedChanged+=delegate{muted=!audio.Checked;if(muted)motor.Stop();};menu.Items.Add(audio);
+ SoundMenu();
  allow=new ToolStripMenuItem("Permetti la tastiera...");allow.Click+=delegate{Mac.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");};menu.Items.Add(allow);
- menu.Items.Add("Piccolo",null,delegate{idle=t;zoom=.95f;});
- menu.Items.Add("Normale",null,delegate{idle=t;zoom=1.27f;});
- menu.Items.Add("Grande",null,delegate{idle=t;zoom=1.55f;});
+ SizeMenu();
  menu.Items.Add("Esci",null,delegate{Close();});
  }
 ''')

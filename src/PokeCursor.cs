@@ -141,7 +141,7 @@ class PokeCursor:Form {
  menu.Items.Add(start);
  }
  void Configure(){
- ReadPrefs();
+ ReadPrefs();ReadChoices();
  only=new ToolStripMenuItem("Solo desktop"){CheckOnClick=true,Checked=desktopOnly};
  apps=new ToolStripMenuItem("App abilitate"){Enabled=!desktopOnly};
  only.Click+=delegate{desktopOnly=only.Checked;apps.Enabled=!desktopOnly;SavePrefs();};
@@ -588,6 +588,31 @@ class PokeCursor:Form {
  readonly int[,] colors={{0x080808,0xffc526,0xffffff},{0xfffdf7,0x126b83,0x363143},{0xf59a41,0x15705c,0xfff6df},{0xf5dfbd,0x78e0ff,0xffffff},{0x1e1e28,0xffd569,0xffffff},{0xfff6e5,0x58dec2,0x483a42},{0x080808,0xffc526,0xffffff}};
  const int cream=0xfff6e5,orange=0xe58230,black=0x29232c,seal=0x51383a,ginger=0xb84b22;
  int Fur=0x080808,eye=0xffc526,rim=0xffffff;
+ // ---- Sound, laser and size are remembered as well.
+ bool noPurr,noLaser;int size=1;
+ static readonly float[] Sizes={.95f,1.27f,1.55f};
+ string ChoicePath{get{return Path.Combine(Path.GetDirectoryName(pref),"scelte.txt");}}
+ void ReadChoices(){
+ try{if(File.Exists(ChoicePath))foreach(string line in File.ReadAllLines(ChoicePath)){
+ if(line=="fusa=0")noPurr=true;
+ else if(line=="laser=0")noLaser=true;
+ else if(line=="misura=0")size=0;
+ else if(line=="misura=2")size=2;
+ }}catch(IOException){}catch(UnauthorizedAccessException){}
+ muted=noPurr;zoom=Sizes[size];}
+ void SaveChoices(){
+ try{Directory.CreateDirectory(Path.GetDirectoryName(pref));
+ File.WriteAllLines(ChoicePath,new[]{"fusa="+(noPurr?0:1),"laser="+(noLaser?0:1),"misura="+size});}
+ catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor","Impossibile salvare le scelte del menu.",ToolTipIcon.Warning);}}
+ void SoundMenu(){
+ var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=!noPurr,CheckOnClick=true};
+ audio.Click+=delegate{muted=noPurr=!audio.Checked;if(muted)motor.Stop();SaveChoices();};menu.Items.Add(audio);}
+ void SizeMenu(){
+ var names=new[]{"Piccolo","Normale","Grande"};var items=new ToolStripMenuItem[3];
+ for(int i=0;i<3;i++){
+ int at=i;items[i]=new ToolStripMenuItem(names[i]){Checked=size==i};
+ items[i].Click+=delegate{idle=t;size=at;zoom=Sizes[at];for(int j=0;j<3;j++)items[j].Checked=j==at;SaveChoices();};
+ menu.Items.Add(items[i]);}}
  string SkinPath{get{return Path.Combine(Path.GetDirectoryName(pref),"skin.txt");}}
  ToolStripMenuItem skins;
  void SetSkin(int id,bool write){
@@ -2210,15 +2235,12 @@ class PokeCursor:Form {
  motor=Purr();
  raw=RegisterRawInputDevices(new Device[]{new Device{page=1,usage=2,flags=256,target=Handle},new Device{page=1,usage=6,flags=256,target=Handle}},2,(uint)Marshal.SizeOf(typeof(Device)));
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
- var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=true,CheckOnClick=true};
- audio.CheckedChanged+=delegate{muted=!audio.Checked;if(muted)motor.Stop();};menu.Items.Add(audio);
+ SoundMenu();
 
  var dot=menu.Items.Add("Puntatore laser") as ToolStripMenuItem;
- dot.Checked=wantLaser=laser=Laser();
- dot.Click+=delegate{wantLaser=!wantLaser;if(laser){Restore();laser=false;}else if(!hidden&&wantLaser)laser=Laser();dot.Checked=wantLaser;};
- menu.Items.Add("Piccolo",null,delegate{idle=t;zoom=.95f;});
- menu.Items.Add("Normale",null,delegate{idle=t;zoom=1.27f;});
- menu.Items.Add("Grande",null,delegate{idle=t;zoom=1.55f;});
+ if(!noLaser)laser=Laser();dot.Checked=wantLaser=laser;
+ dot.Click+=delegate{wantLaser=!wantLaser;if(laser){Restore();laser=false;}else if(!hidden&&wantLaser)laser=Laser();dot.Checked=wantLaser;noLaser=!wantLaser;SaveChoices();};
+ SizeMenu();
  menu.Items.Add("Esci",null,delegate{Close();});
  tray.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);tray.Text="PokeCursor";tray.ContextMenuStrip=menu;tray.Visible=true;
  timer.Tick+=Tick;timer.Start();
