@@ -28,10 +28,11 @@ r(' ShowWindow(Handle,8);if(wantLaser)laser=Laser();}',' Mac.Show(true);}')
 r('desktopOnly,hidden,wantLaser=true,parked','desktopOnly,hidden,parked')
 r(' int pressed,wheel;\n protected override',' internal int pressed,wheel;\n protected override')
 cut(' protected override void WndProc',' Point down,anchor','')
-r('cuddled,raw;','cuddled;')
+r('muted,raw;','muted;')
 r(' bool laser;\n','')
 r(' void KeyEvent(int code',' internal void KeyEvent(int code')
 r('path.AddString("Z",FontFamily.GenericSansSerif,1,10+9*v,new PointF(px+6+13*v+3*S(t*3+i),Mid-15-36*v),StringFormat.GenericDefault);','path.AddZ(10+9*v,new PointF(px+6+13*v+3*S(t*3+i),Mid-15-36*v));')
+cut(' using(var picker=new ColorDialog',' }});}',' Mac.PickColor(colors[6,j],v=>{colors[6,j]=v;SetSkin(6,true);});\n');r(' }});}\n edit.DropDownItems',' });}\n edit.DropDownItems')
 cut(" // Windows' own volume",' void Tick(object sender','')
 cut(' void Tick(object sender','\n [STAThread]',r'''
  internal int Frames;internal int PosX{get{return (int)x;}}internal int PosY{get{return (int)y;}}
@@ -48,14 +49,16 @@ cut(' void Tick(object sender','\n [STAThread]',r'''
  Mac.Every(!Speaking&&doze>.998f&&rest>5.5?40:16);
  Mac.Present(Compose(),(int)Math.Round(screenX)-Mid,(int)Math.Round(screenY)-Mid);Frames++;
  }
- public override void Close(){Environment.Exit(0);}
+ public override void Close(){if(motor!=null)motor.Stop();Environment.Exit(0);}
  internal ToolStripItemCollection MenuItems{get{return menu.Items;}}
  ToolStripMenuItem allow;
  internal void OpenMenu(){menu.Open();allow.Enabled=!Mac.KeysAllowed;allow.Text=Mac.KeysAllowed?"Tastiera collegata":"Permetti la tastiera...";}
  internal void MenuShown(bool on){menu.Visible=on;}
  internal void Begin(){
- prev=Mac.Pointer();oldX=x=prev.X-48;oldY=y=prev.Y;
- menu=new ContextMenuStrip();Configure();AddStartOption();CharacterMenu();
+ prev=Mac.Pointer();oldX=x=prev.X-48;oldY=y=prev.Y;motor=Purr();
+ menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
+ var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=true,CheckOnClick=true};
+ audio.CheckedChanged+=delegate{muted=!audio.Checked;if(muted)motor.Stop();};menu.Items.Add(audio);
  allow=new ToolStripMenuItem("Permetti la tastiera...");allow.Click+=delegate{Mac.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");};menu.Items.Add(allow);
  menu.Items.Add("Piccolo",null,delegate{idle=t;zoom=.95f;});
  menu.Items.Add("Normale",null,delegate{idle=t;zoom=1.27f;});

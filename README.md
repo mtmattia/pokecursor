@@ -3,6 +3,7 @@
 Un piccolo compagno animato che segue il puntatore del mouse sul desktop, per Windows, Mac e Linux con KDE Plasma 6.
 
 - Cammina, corre, si siede, si lava e dorme quando il mouse sta fermo.
+- C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi, salta se sei lontano e, se avvicini piano il puntatore, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
 - Clic sinistro, destro e centrale: un effetto diverso per ogni personaggio. Con la rotella si appallottola.
 - Se scrivi, va nell'angolo e batte su una piccola tastiera.
 - Si sposta dal testo che stai leggendo o selezionando (Windows e Mac).
@@ -23,7 +24,7 @@ Premi **Code → Download ZIP** in cima a questa pagina ed estrai lo zip in una 
 
 ### 2. Aggiungere i modelli 3D
 
-**I modelli non sono inclusi e senza non si compila.** I personaggi appartengono a Nintendo / Game Freak / Creatures Inc. e non possono essere distribuiti qui: per favore non chiederli e non caricarli nelle segnalazioni.
+**I modelli non sono inclusi e senza non si compila.** Il gatto è disegnato dal codice e non ne ha bisogno, ma il programma li include tutti e quattro. I personaggi Pokémon appartengono a Nintendo / Game Freak / Creatures Inc. e non possono essere distribuiti qui: per favore non chiederli e non caricarli nelle segnalazioni.
 
 Crea una cartella `modelli` accanto a `compila.ps1` e mettici quattro file tuoi, che hai il diritto di usare:
 

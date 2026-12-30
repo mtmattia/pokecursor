@@ -43,7 +43,7 @@ cut(' [STAThread] static void Main', ' bool first;', ' static void Main(string[]
 r(' Process.Start(Application.ExecutablePath,"guard "+Process.GetCurrentProcess().Id);\n', '')
 r('DeleteDC(m.dc);', 'm.FreePlatform();')
 # Stessa immagine con meno lavoro: si guardano solo i pixel attorno al personaggio e all'ombra (Sketch, in src/Kde.cs).
-r(' for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;}', ' Array.Fill(depth,-999);Array.Clear(pixels);')
+r(' for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;parts[i]=0;}', ' Array.Fill(depth,-999);Array.Clear(pixels);Array.Clear(parts);')
 r(' for(int j=0;j<N;j++)for(int i=0;i<N;i++){\n int k=2*j*W+i*2;', ' Sketch();\n for(int j=0;j<N;j++)for(int i=0;i<N;i++){\n if(Empty(j,ref i,dst))continue;\n int k=2*j*W+i*2;')
 # Il disegno dei triangoli salta i controlli sugli indici: i limiti sono gia' garantiti dal riquadro del triangolo.
 r(' for(int y=top;y<=bottom;y++)for(int x=l,k=y*W+l;x<=r;x++,k++){\n float dx=x-a.x,dy=y-a.y,u=(dx*cy-dy*cx)/det,v=(dy*bx-dx*by)/det,w=1-u-v;',

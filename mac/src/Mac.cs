@@ -178,6 +178,22 @@ static unsafe class Mac{
   set{if(!value){File.Delete(Agent);return;}Directory.CreateDirectory(Path.GetDirectoryName(Agent));
    File.WriteAllText(Agent,"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>io.github.mtmattia.pokecursor</string>\n<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>"+System.Security.SecurityElement.Escape(Bundle)+"</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n");}}
 
+ // ---- Colour chooser of the system, in its own process so that PokeCursor keeps moving.
+ static Process picker;static StreamReader answer;static Action<int> chosen;
+ public static void PickColor(int rgb,Action<int> done){
+  if(picker!=null&&!picker.HasExited)return;
+  int r=(rgb>>16&255)*257,g=(rgb>>8&255)*257,b=(rgb&255)*257;
+  var s=new ProcessStartInfo("/usr/bin/osascript"){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true};
+  s.ArgumentList.Add("-e");s.ArgumentList.Add("activate");s.ArgumentList.Add("-e");s.ArgumentList.Add("choose color default color {"+r+", "+g+", "+b+"}");
+  try{picker=Process.Start(s);chosen=done;}catch(Exception x){picker=null;Log("colore: "+x.Message);}}
+ static void PollColor(){
+  if(picker==null||!picker.HasExited)return;var p=picker;picker=null;
+  if(p.ExitCode!=0)return;var v=ParseColor(p.StandardOutput.ReadToEnd());if(v>=0)chosen(v);}
+ public static int ParseColor(string s){var q=s.Trim().Split(',');int a,b,c;if(q.Length!=3||!int.TryParse(q[0].Trim(),out a)||!int.TryParse(q[1].Trim(),out b)||!int.TryParse(q[2].Trim(),out c))return -1;return (a/257)<<16|(b/257)<<8|c/257;}
+
+ // ---- Sound.
+ public static IntPtr Sound(byte[] wav){fixed(byte* p=wav){IntPtr d=Msg(Cls("NSData"),Sel("dataWithBytes:length:"),(IntPtr)p,(IntPtr)wav.Length);IntPtr s=Do(Do(Cls("NSSound"),"alloc"),"initWithData:",d);if(s!=IntPtr.Zero)Do(s,"setLoops:",(IntPtr)1);return s;}}
+ public static void Play(IntPtr s,bool on){Do(s,"stop");if(on)Do(s,"play");}
 
  // ---- Window.
  static IntPtr app,window,layer,target,status,menuObj,common,space,pool0;static PokeCursor pet;static double period;static IntPtr clock;
@@ -197,7 +213,7 @@ static unsafe class Mac{
  static readonly Stopwatch since=Stopwatch.StartNew();static int faults;
  [UnmanagedCallersOnly] static void OnTick(IntPtr self,IntPtr sel,IntPtr arg){
   IntPtr pool=objc_autoreleasePoolPush();
-  try{Taps(since.Elapsed.TotalSeconds);pet.Tick(null,EventArgs.Empty);faults=0;}
+  try{Taps(since.Elapsed.TotalSeconds);PollColor();pet.Tick(null,EventArgs.Empty);faults=0;}
   catch(Exception x){Log("fotogramma: "+x);if(++faults>50){Log("Troppi errori, chiudo.");Environment.Exit(1);}}
   objc_autoreleasePoolPop(pool);}
  static readonly List<ToolStripItem> shown=new List<ToolStripItem>();
