@@ -1653,7 +1653,8 @@ class PokeCursor:Form {
  const double RipIn=1.0,RipOut=.95;
  double PortalAge{get{return (t-portalAt)*1.7;}}
  bool InPortal{get{return PortalAge<RipIn+RipOut;}}
- new double Margin(double dx,double dy){return model>0?Math.Min(108,76*zoom):Math.Max(26,40*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
+ // How far it stays from the pointer: enough to see what is being clicked, near enough for the effects to fit in the window.
+ new double Margin(double dx,double dy){return model>0?Math.Min(112,88*zoom):Math.Max(36,56*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
  double Follow(double dt,double gap,bool hold){
  if(hold){mode=0;pace=new Channel();return 0;}
  double fast=330*zoom,first=(model>0?46:Leash)*zoom;
@@ -1760,7 +1761,8 @@ class PokeCursor:Form {
  for(int i=0;i<40;i++,go+=zoom){toX=x+ux*go;toY=y+uy*go;if(Need(toX,toY,toYaw,0)<=MaxLean-2||go>=range)break;}
  if(go>23*zoom){
  jumpAt=t;flyTime=.23+Math.Min(.27,go/zoom/800);contactAt=t+Crouch+flyTime+.05;}}
- swatUntil=contactAt+.07;impactAt=contactAt;}
+ swatUntil=contactAt+.07;impactAt=contactAt;
+ if(rest<=0)makeRoom=true;} // having touched it, it steps back
  // Lift, tap, stay down as long as the button is held, come back.
  double swatUntil=-10;bool pawLeft,pawRight,mirrored;
  Channel upLeft,upRight,reachC;
@@ -1882,7 +1884,7 @@ class PokeCursor:Form {
  double facing=Math.Max(.12,Math.Cos(delta)),ratio=step*facing/range;
  x+=dx*ratio;y+=dy*ca*ratio;}
  else if(settling){
- double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=model>0?Margin(1,0):33*zoom;
+ double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=model>0?Margin(1,0):50*zoom;
  double th=Math.Atan2(oy,ox),left=Ang((side>0?0:Math.PI)-th);
  double way=Math.Abs(left)*R+Math.Abs(goal-R);
  if(way<5||t-settleAt>4.5){
@@ -2110,6 +2112,8 @@ class PokeCursor:Form {
  if(tall<9||wide*1.5>tall||hx<l-1||hx>r+1||hy<top+tall*.2||hy>bottom-tall*.15)return false;
  int ends=0,edge=Math.Max(2,tall/7);
  for(int j=0;j<edge;j++)ends=Math.Max(ends,Math.Min(to[top+j]-from[top+j],to[bottom-j]-from[bottom-j])+1);
+ // As small as the one of VectorCraft, three points by eleven, it is a plain bar without a visible stem.
+ if(wide*3<=tall)return true;
  // The stem runs thin down the middle, with at most a short stroke across it: bent arrows, crosses and hourglasses do not.
  foreach(int y in new[]{top+tall/4,top+tall/2,bottom-tall/4})if(to[y]<0||Math.Abs(from[y]+to[y]-l-r)>Math.Max(2,wide*.25)||to[y]-from[y]+1>wide*(y==top+tall/2?.8:.65))return false;
  return ends>=wide*.7;}
