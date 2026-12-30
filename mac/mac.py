@@ -10,7 +10,7 @@ def r(a,b,n=1):
     assert s.count(a)==n,(s.count(a),a);s=s.replace(a,b)
 cut('// Si compila','using System;','// Made by mac.py from src/PokeCursor.cs: change that one, not this.\n')
 r('class PokeCursor:Form {','unsafe class PokeCursor:Form {')
-cut(' const string U="user32.dll"',' const int N=280',' static short GetAsyncKeyState(int k){return Mac.KeyState(k);}\n')
+cut(' const string U="user32.dll"',' const int N=',' static short GetAsyncKeyState(int k){return Mac.KeyState(k);}\n')
 r(' IntPtr dc=CreateCompatibleDC(zero);\n','')
 cut(' [StructLayout(LayoutKind.Sequential)] struct Device',' string pref=','')
 r(' IntPtr cached;\n','')

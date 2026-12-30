@@ -36,7 +36,7 @@ class PokeCursor:Form {
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x80800A8;return c;}}
- const int N=280,Mid=N/2;
+ const int N=380,Mid=N/2;
  Bitmap frame=new Bitmap(N,N,PixelFormat.Format32bppPArgb);
  IntPtr dc=CreateCompatibleDC(zero);
  NotifyIcon tray=new NotifyIcon();
@@ -1378,7 +1378,28 @@ class PokeCursor:Form {
  int k=i-d*W;
  if(sum*2<size*size)pixels[k]=0;
  else if(pixels[k]==0){int fill=-16777216|Fur;if(skin>0 && skin<6){for(int j=1;j<=d;j++){int n=j*W;if(depth[k-n]>-900){fill=pixels[k-n];break;}if(depth[k+n]>-900){fill=pixels[k+n];break;}if(depth[k-j]>-900){fill=pixels[k-j];break;}if(depth[k+j]>-900){fill=pixels[k+j];break;}}}pixels[k]=fill;}
- }}} unsafe void Render(){
+ }}}
+ // The part of the final image that holds the character and its white border: outside there is only the shadow, so the large window costs little.
+ int boxLeft=0,boxRight=N,boxTop=0,boxBottom=N,shadeX,shadeY;
+ unsafe void Sketch(){
+ int l=W,r=-1,top=W,low=-1;
+ fixed(int* all=pixels)for(int y=0;y<W;y++){
+ int* row=all+y*W;int a=0,b=W-1;
+ while(a<W&&row[a]==0)a++;
+ if(a==W)continue;
+ while(row[b]==0)b--;
+ l=Math.Min(l,a);r=Math.Max(r,b);if(top==W)top=y;low=y;}
+ // The border is looked for up to 6 points away without stopping at the sides: near them everything is looked at.
+ if(r>=0&&(l<8||r>=W-8)){l=0;r=W-1;top-=1;low+=1;}
+ boxLeft=Math.Max(0,(l-6)/2);boxRight=Math.Min(N,(r+6)/2+1);boxTop=Math.Max(0,(top-6)/2);boxBottom=Math.Min(N,(low+6)/2+1);
+ shadeX=(int)(20*zoom)+1;shadeY=(int)(8.1f*zoom)+1;}
+ // True for a transparent point; skips the rest of an empty row too.
+ unsafe bool Empty(int j,ref int i,int* dst){
+ bool body=j>=boxTop&&j<boxBottom,shade=Math.Abs(j-Mid-20*zoom)<=shadeY;
+ if(!body&&!shade){for(;i<N;i++)dst[j*N+i]=0;return true;}
+ if(body&&i>=boxLeft&&i<boxRight||shade&&Math.Abs(i-Mid)<=shadeX)return false;
+ dst[j*N+i]=0;return true;}
+ unsafe void Render(){
  for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;parts[i]=0;}
  
  float run=gait;
@@ -1518,7 +1539,9 @@ class PokeCursor:Form {
  DrawKeyboard();
  var bits=frame.LockBits(new Rectangle(0,0,N,N),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
  int* dst=(int*)bits.Scan0;
+ Sketch();
  for(int j=0;j<N;j++)for(int i=0;i<N;i++){
+ if(Empty(j,ref i,dst))continue;
  int k=2*j*W+i*2;
  int r=0,g=0,b=0,n=0;
  for(int l=0;l<4;l++){
@@ -1612,7 +1635,7 @@ class PokeCursor:Form {
  if(motion>0){if(inward>.2*motion)rubIn+=(float)(inward/zoom);else if(inward<0)rubIn=Math.Max(0,rubIn+2*(float)(inward/zoom));rubSeen=t;}
  // Once invited it finishes washing, a little faster, and then comes.
  bool invited=rubIn>9&&wash>.3f;if(invited&&rest>.8)rest+=2*dt;
- if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>78*zoom)rubIn=0;
+ if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>110*zoom)rubIn=0;
  if(rubIn>9&&wash<.12f){
  rubIn=0;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;rest=0;settling=makeRoom=false;mode=0;pace=new Channel();
  double dx=p.X-x;rubDir=Math.Abs(dx)>9*zoom?Math.Sign(dx):S(yaw)>=0?1:-1;RubLeg(.30);}
@@ -1654,7 +1677,7 @@ class PokeCursor:Form {
  double PortalAge{get{return (t-portalAt)*1.7;}}
  bool InPortal{get{return PortalAge<RipIn+RipOut;}}
  // How far it stays from the pointer: enough to see what is being clicked, near enough for the effects to fit in the window.
- new double Margin(double dx,double dy){return model>0?Math.Min(112,88*zoom):Math.Max(36,56*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
+ new double Margin(double dx,double dy){return model>0?Math.Min(Mid-42,112*zoom):Math.Max(46,72*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
  double Follow(double dt,double gap,bool hold){
  if(hold){mode=0;pace=new Channel();return 0;}
  double fast=330*zoom,first=(model>0?46:Leash)*zoom;
@@ -1715,7 +1738,7 @@ class PokeCursor:Form {
  if(model==0){Paw(p);return;}
  down=p;settling=false;
  double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
- if(range>125*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
+ if(range>150*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
  pendingAt=-10;stamp=t;rest=0;makeRoom=true;}
  // The cat always touches the pointer. Close by it only stretches a front paw (left click, paw on the left of the screen);
  // further away it leaps and lands with the paw on it.
@@ -1884,7 +1907,7 @@ class PokeCursor:Form {
  double facing=Math.Max(.12,Math.Cos(delta)),ratio=step*facing/range;
  x+=dx*ratio;y+=dy*ca*ratio;}
  else if(settling){
- double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=model>0?Margin(1,0):50*zoom;
+ double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=model>0?Margin(1,0):66*zoom;
  double th=Math.Atan2(oy,ox),left=Ang((side>0?0:Math.PI)-th);
  double way=Math.Abs(left)*R+Math.Abs(goal-R);
  if(way<5||t-settleAt>4.5){
