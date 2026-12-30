@@ -47,10 +47,6 @@ La cartella `modelli` può stare accanto al programma oppure in quella personale
 | Mac | vicino a `PokeCursor.app` | `~/Library/Application Support/PokeCursor/modelli` |
 | KDE | `kde/bin/modelli` | `~/.local/share/PokeCursor/modelli` |
 
-**Qui non c'è nessun modello.** Usa solo file tuoi o che hai il diritto di usare, e per favore non caricare modelli di altri nelle segnalazioni.
-
-Il formato dei file è descritto in fondo alla guida.
-
 ### 3a. Windows
 
 Non serve installare nulla: si usa il compilatore di .NET Framework 4 già presente in Windows a 64 bit.

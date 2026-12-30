@@ -160,7 +160,7 @@ Metti il file in una di queste cartelle, poi chiudi e riapri PokeCursor:
 
 Se la cartella non c'è, creala. Se lo stesso nome è in tutte e due, vale quello accanto al programma.
 
-Il nome del file è il nome nel menu: `Volpe rossa.bin` diventa **Volpe rossa**. I nomi `mud`, `litten`, `sprig` e `pika` sono riservati.
+Il nome del file è il nome nel menu: `Volpe rossa.bin` diventa **Volpe rossa**. Pochi nomi sono riservati: se nel menu compare un nome diverso, rinomina il file.
 
 ## Che cosa si può cambiare e che cosa no
 
@@ -202,4 +202,4 @@ Serve solo a chi vuole scrivere un proprio convertitore. Tutto è in little-endi
 
 Nel programma x va verso la sinistra del personaggio, y in avanti e z in alto. Per lo scheletro di questa guida le ossa sono 32, nell'ordine scritto in `strumenti/modello.py`. I materiali sono 0 corpo, 1 occhi, 2 bocca e 3 guance, e le immagini sono 8.
 
-Il programma accetta anche altri tre scheletri, da 35, 52 e 66 ossa, con 4, 8 e 12 immagini. Li riconosce dalla lunghezza del file, che deve corrispondere al byte.
+La lunghezza del file deve corrispondere al byte.
