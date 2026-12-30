@@ -47,43 +47,9 @@ La cartella `modelli` può stare accanto al programma oppure in quella personale
 | Mac | vicino a `PokeCursor.app` | `~/Library/Application Support/PokeCursor/modelli` |
 | KDE | `kde/bin/modelli` | `~/.local/share/PokeCursor/modelli` |
 
-**Qui non c'è nessun modello.** I personaggi Pokémon appartengono a Nintendo / Game Freak / Creatures Inc. e non possono essere distribuiti qui: per favore non chiederli e non caricarli nelle segnalazioni. Se hai file tuoi, che hai il diritto di usare, questi quattro nomi attivano movimenti ed effetti già pronti:
+**Qui non c'è nessun modello.** Usa solo file tuoi o che hai il diritto di usare, e per favore non caricare modelli di altri nelle segnalazioni.
 
-| File | Ossa | Immagini 256×256 |
-|---|---|---|
-| `mud.bin` | 35 | 4 |
-| `litten.bin` | 52 | 8 |
-| `sprig.bin` | 66 | 12 |
-| `pika.bin` | 32 | 8 |
-
-Il formato è descritto in fondo alla guida.
-
-#### Se hai già un modello in zip che hai il diritto di usare
-
-`strumenti/converti.py` trasforma lo zip di un modello nel file `.bin` descritto sopra. Per ora è verificato **solo per Litten**: per gli altri personaggi, e per zip fatti in modo diverso, non funziona.
-
-Servono Python 3 e Pillow (`python3 -m pip install pillow`; su Arch e CachyOS `sudo pacman -S --needed python-pillow`). Dentro lo zip, in una cartella qualsiasi, devono esserci:
-
-| File | Contenuto |
-|---|---|
-| `Litten.SMD` e `Litten_BackFur.SMD` | modello e pelo della schiena, con le stesse prime 52 ossa e da 1 a 4 pesi per vertice |
-| `images/…_Body1.png` | corpo, 512×256 |
-| `images/…_Eye1_Merged.png` | occhi con l'iride già unita, 256×256 |
-| `images/…_Mouth1.png` | bocca, 256×256 |
-| `images_shiny/…` | le stesse tre immagini con i colori alternativi |
-
-Dalla cartella del progetto, con il nome del tuo zip al posto di `modello.zip`:
-
-```sh
-python3 strumenti/converti.py modello.zip litten modelli/litten.bin
-```
-
-Alla fine compare `Fatto: modelli/litten.bin (… vertici, … triangoli)`. Lo zip non viene modificato né estratto.
-
-- `esiste gia'`: il file di uscita c'è già; aggiungi `--forza` in fondo al comando per sostituirlo.
-- `nello zip manca …`: lo zip non ha uno dei file della tabella, oppure ha un nome diverso.
-- `non ha lo scheletro di 52 ossa richiesto`: è un modello diverso, e le animazioni non funzionerebbero.
-- `serve Pillow`: installalo con il comando qui sopra.
+Il formato dei file è descritto in fondo alla guida.
 
 ### 3a. Windows
 
@@ -191,6 +157,4 @@ I file `.bin` che si trovano nella cartella `modelli` del progetto vengono copia
 
 ## Diritti e marchi
 
-Tutto ciò che riguarda Pokémon (nomi, personaggi, modelli, immagini e marchi) è di proprietà esclusiva di Nintendo / Game Freak / Creatures Inc.
-
-PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ai proprietari dei marchi, né approvato o sponsorizzato da loro. Il repository contiene il codice e il programma per Windows, senza modelli 3D, immagini o suoni presi dai giochi.
+PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ad altre aziende o marchi, né approvato o sponsorizzato da loro. Il repository contiene il codice e il programma per Windows, senza modelli 3D, immagini o suoni di terzi.
