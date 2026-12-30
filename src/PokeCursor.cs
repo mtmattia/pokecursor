@@ -36,7 +36,7 @@ class PokeCursor:Form {
  }
  protected override bool ShowWithoutActivation{get{return true;}}
  protected override CreateParams CreateParams{get{var c=base.CreateParams;c.ExStyle|=0x80800A8;return c;}}
- const int N=280,Mid=N/2;
+ const int N=380,Mid=N/2;
  Bitmap frame=new Bitmap(N,N,PixelFormat.Format32bppPArgb);
  IntPtr dc=CreateCompatibleDC(zero);
  NotifyIcon tray=new NotifyIcon();
@@ -160,13 +160,13 @@ class PokeCursor:Form {
  hidden=!show;parked=false;
  if(hidden){
  ShowWindow(Handle,0);if(laser){Restore();laser=false;}
- cuddled=false;
- stamp=crash=cuddleEnd=waitUntil=-10;dragging=balled=false;spin=spinGoal=spinRate=0;
+ if(motor!=null)motor.Stop();purring=false;
+ stamp=crash=purrEnd=waitUntil=-10;dragging=balled=false;spin=spinGoal=spinRate=0;
  }else{
  oldX=x=p.X-48*zoom;oldY=y=p.Y;prev=p;idle=t;
  ShowWindow(Handle,8);if(wantLaser)laser=Laser();}
  }
- if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;settling=makeRoom=false;portalAt=pendingAt=-10;return false;}
+ if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;rubAt=-10;makeRoom=false;portalAt=pendingAt=jumpAt=swatUntil=-10;return false;}
  return true;}
  // Imaginary keyboard: 5 rows of 12 keys, seen from the character's side.
  const int Cols=12,Slots=60,Space=53;
@@ -327,8 +327,8 @@ class PokeCursor:Form {
  } base.WndProc(ref msg);}
  Point down,anchor,pressAt;
  int reversals;
- double vx,vy,travel,started,lastTurn=-5,cuddleEnd=-5,crash=-5,waitUntil=-5,spin,spinGoal;
- bool dragging,busy,cuddled,raw;
+ double vx,vy,travel,started,lastTurn=-5,purrEnd=-5,crash=-5,waitUntil=-5,spin,spinGoal;
+ bool dragging,busy,purring,muted,raw;
  float stand,fall,bound,stretch,coil,flight,land,push;
  double cycle,mouseSpeed,fastUntil=-1;
  bool running;
@@ -342,7 +342,7 @@ class PokeCursor:Form {
  if(Math.Abs(value-goal)<.0001 && Math.Abs(velocity)<.001){value=(float)goal;velocity=0;}
  return value;}
  }
- Channel rear,curl,tumble,humLevel,runBlend,steer,stride,turnRate;
+ Channel left,right,rear,curl,tumble,humLevel,runBlend,steer,stride,turnRate;
  double spinRate;
  // The wheel rolls the character up. It stays a ball until the pointer really moves away or a button is pressed; at the desk, until the wheel rests.
  bool balled;double wheelAt=-10;Point ballAt;Channel ballC;
@@ -365,7 +365,7 @@ class PokeCursor:Form {
  stand=rear.To(dragging?1:0,24,dt);
  double age=t-crash;
  fall=tumble.To(Ease((age-.34)/.31)*(1-Ease((age-1.97)/.38)),25,dt);
- humLevel.To(cuddled?1:0,23,dt);
+ humLevel.To(purring?1:0,23,dt);
  }
  void FinishRoll(){if(spin!=0)spinGoal=spinRate>0?Math.Ceiling(spin):Math.Floor(spin);}
  void RollStep(double dt){
@@ -392,6 +392,18 @@ class PokeCursor:Form {
  land=bound*Ease((q-.52)/.19)*(1-Ease((q-.72)/.25));
  stretch=bound*Ease((q-.12)/.29)*(1-Ease((q-.6)/.3));
  }
+ System.Media.SoundPlayer motor;
+ static System.Media.SoundPlayer Purr(){
+ var mem=new System.IO.MemoryStream();var w=new System.IO.BinaryWriter(mem);
+ int rate=22050,n=rate*3;
+ w.Write(0x46464952);w.Write(36+2*n);w.Write(0x45564157);w.Write(0x20746d66);w.Write(16);w.Write((short)1);w.Write((short)1);w.Write(rate);w.Write(2*rate);w.Write((short)2);w.Write((short)16);w.Write(0x61746164);w.Write(2*n);
+ Random rnd=new Random(8);double low=0;
+ for(int i=0;i<n;i++){
+ double a=2*Math.PI*i/n,p=75*a+.7*Math.Sin(2*a),breath=.58-.42*Math.Cos(2*a);
+ low=.92*low+.08*(rnd.NextDouble()*2-1);
+ double v=breath*(.15+.85*Math.Pow(.5+.5*Math.Cos(p),3))*(.48*Math.Sin(p*4)+.27*Math.Sin(p*5)+low*1.6);
+ w.Write((short)(4400*v*Math.Min(1,Math.Min(i,n-i)/700.0)));}
+ mem.Position=0;return new System.Media.SoundPlayer(mem);}
  void Shake(Point p){
  if(t-lastTurn>.53||t-idle>.53){reversals=0;travel=0;vx=vy=0;started=t;lastTurn=t;anchor=prev;}
  double dx=p.X-anchor.X,dy=p.Y-anchor.Y,d=Math.Sqrt(dx*dx+dy*dy);
@@ -399,8 +411,8 @@ class PokeCursor:Form {
  if(dx*vx+dy*vy<-.55*d){
  reversals++;lastTurn=t;
  if(reversals>=3 && travel>285 && travel/Math.Max(.05,t-started)>920){
- crash=t;cuddleEnd=t;reversals=0;FinishRoll();stamp=-5;
- }else if(reversals>=2 && travel>24)cuddleEnd=t+1.35;
+ crash=t;purrEnd=t;reversals=0;FinishRoll();stamp=-5;
+ }else if(reversals>=2 && travel>24)purrEnd=t+1.35;
  }
  vx=dx/d;vy=dy/d;anchor=p;travel+=d;
  }
@@ -408,22 +420,22 @@ class PokeCursor:Form {
  void Gestures(Point p,int k,double dt,bool loading){
  int tap=pressed|(k&~keys);pressed=0;
  if(InPortal||shy)tap=0;
- if(tap!=0){action=(tap&4)!=0||(tap&3)==3?3:(tap&1)!=0?1:0;dragging=false;pressAt=p;crash=-5;cuddleEnd=t;FinishRoll();Act(p);}
+ if(tap!=0){action=(tap&4)!=0||(tap&3)==3?3:(tap&1)!=0?1:0;dragging=false;pressAt=p;crash=-5;purrEnd=t;FinishRoll();Act(p);}
  // Holding the right button keeps Litten's flame on, aimed at the pointer, instead of picking it up.
  bool torch=model>2&&action==0&&!shy;
  if(torch&&(k&2)!=0&&!InPortal){heldAt=t;down=p;pressAt=p;}
  if((k&(torch?1:3))==0||shy)dragging=false;
- else if(Math.Abs(p.X-pressAt.X)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Width/2) || Math.Abs(p.Y-pressAt.Y)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Height/2))dragging=!InPortal;
+ else if(Math.Abs(p.X-pressAt.X)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Width/2) || Math.Abs(p.Y-pressAt.Y)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Height/2))dragging=!InPortal&&(!Jumping||t-jumpAt>Crouch+flyTime);
  if(t-idle>.55)lastTurn=-5;if(k!=0||tap!=0||p!=prev||wheel!=0||loading||FxActive)idle=t;
  if(loading)waitUntil=t+.18;
  busy=t<waitUntil && !dragging && t-crash>2.55;
- if(wheel!=0 && !dragging && !InPortal){spinGoal=wheel>0?Math.Floor(spin+.22)+1:Math.Ceiling(spin-.22)-1;wheel=0;balled=true;wheelAt=t;ballAt=p;settling=makeRoom=false;pendingAt=-10;crash=-5;stamp=-5;cuddleEnd=t;}
+ if(wheel!=0 && !dragging && !InPortal){spinGoal=wheel>0?Math.Floor(spin+.22)+1:Math.Ceiling(spin-.22)-1;wheel=0;balled=true;wheelAt=t;ballAt=p;makeRoom=false;pendingAt=-10;crash=-5;stamp=-5;purrEnd=t;}
  wheel=0;
  if(!dragging && k==0 && !busy && t-crash>2.55 && !Rolled && p!=prev && !InPortal && !shy)Shake(p);
  else if(k!=0||dragging||busy)lastTurn=-5;
  if(dragging){if(model>2){pendingAt=-10;makeRoom=false;}stamp=-5;FinishRoll();}
- bool hum=model>6 && !parked && t<cuddleEnd && !busy && !dragging && t-crash>2.55;
- cuddled=hum;
+ bool hum=!parked && t<purrEnd && !busy && !dragging && t-crash>2.55;
+ if(hum!=purring){purring=hum;if(motor!=null){try{if(hum&&!muted&&model==0)motor.PlayLooping();else motor.Stop();}catch(InvalidOperationException){muted=true;}}}
  RollStep(dt);Ball(p,k,dt);Blend(dt);
  keys=k;prev=p;
  }
@@ -437,7 +449,7 @@ class PokeCursor:Form {
  new[]{5.06f,18.9f,23.85f,.918f,-.397f,0,.028f,.065f,.997f,3.6f,4.2f},
  new[]{3.62f,15.4f,23.02f,.821f,-.572f,0,-.264f,-.379f,.887f,3.6f,3.4f}};
  void Swirls(Graphics g){
- if(tuck>.3f||InPortal)return;
+ if(model==0||tuck>.3f||InPortal)return;
  var e=EyeAt[family-1];Bone head=bones[family==1?24:family==4?5:6];float grow=Ease(dizzy);
  var at=new V[2];var ax=new V[2];var up=new V[2];
  for(int i=0;i<2;i++){int a=i==0?1:-1;V c=new V(a*e[0],e[1],e[2]);at[i]=ProjectMud(head.Apply(c));
@@ -451,6 +463,10 @@ class PokeCursor:Form {
  var line=new PointF[44];for(int j=0;j<44;j++){float r=.80f*j/43f;double q=j/43.0*4.1*Math.PI-t*5.5;float c=rx*r*C(q),s=ry*r*S(q);line[j]=new PointF(cx+ax[i].x*c+up[i].x*s,cy+ax[i].y*c+up[i].y*s);}
  using(var b=new SolidBrush(Flat(255,family==2?0xf0dc46:0xffffff)))using(var p=new Pen(Flat(255,0x1c1a20),.95f*zoom*grow){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round}){
  g.FillPolygon(b,ring);g.DrawPolygon(p,ring);g.DrawLines(p,line);}}}
+ // The cat's eyes are painted on its head point by point: the same swirl, gold on black.
+ bool Swirl(float ex,float ey,float side){
+ float r=(float)Math.Sqrt(ex*ex+ey*ey),R=4.5f*Ease(dizzy);if(r>R)return false;
+ double q=r/2.05-(Math.Atan2(ey,ex*side)+t*5.5)/(2*Math.PI);q-=Math.Floor(q);return q<.52;}
  // The volume of the computer: a balloon with the character's own voice, as big as the sound is loud.
  float level=-1;bool mute;double heardAt=-10,voiceFrom=-10,voiceAt=-10;Channel loudC,sideC;int voiceSide=1;
  bool Speaking{get{return t-voiceAt<1.65;}}
@@ -484,12 +500,12 @@ class PokeCursor:Form {
  case 'H':wide=.62f;return new[]{Line(0,0,0,1),Line(.62f,0,.62f,1),Line(0,.5f,.62f,.5f)};
  case ' ':wide=.22f;return new PointF[0][];
  default:wide=0;return new[]{Line(0,0,0,.62f),Line(0,.97f,0,1)};}}
- static readonly string[] Voices={"MUD!","LIT","SPRI GA!","PIKA PI!"};
+ static readonly string[] Voices={"MIAO","MUD!","LIT","SPRI GA!","PIKA PI!"};
  void Speak(double dt){
  if(!Speaking||InPortal)return;
  float loud=(float)loudC.To(mute?0:level,16,dt),grow=Ease((t-voiceFrom)/.13)*(1-Ease((t-voiceAt-1.35)/.28));
  if(grow<.05f)return;
- string word=mute||level<.004f?"SHH":Voices[family-1]+(level>.8f&&family==2?"!":"");
+ string word=mute||level<.004f?"SHH":guest?"OHI!":Voices[model==0?0:family]+(level>.8f&&(model==0||family==2)?"!":"");
  float h=(6.2f+12.3f*loud)*(word.Length>6?.84f:1)*zoom*grow*(1+.10f*(1-Ease((t-voiceAt)/.16))),pen=h*.19f,gap=h*.27f+pen*.6f,w=-gap,one;
  foreach(char c in word){Letter(c,out one);w+=one*h+gap;}
  float rx=(w/2+h*.35f)*1.22f+2*zoom*grow,ry=h*1.02f+1.5f*zoom*grow,edge=1.25f*zoom;
@@ -501,8 +517,8 @@ class PokeCursor:Form {
  float need=11*zoom+rx*1.75f;
  if(S(yaw)*voiceSide<-.3)voiceSide=-voiceSide;
  if(voiceSide>0&&headX+need>right)voiceSide=-1;else if(voiceSide<0&&headX-need<left)voiceSide=1;
- float side2=(float)sideC.To(voiceSide,11,dt),tipX=headX+side2*11*zoom,tipY=Mid+(5*C(yaw)-22+15*Math.Max(Math.Max(doze,tuck),0))*zoom;
- float x0=tipX+side2*rx*.62f,y0=tipY-14*zoom*(.4f+.6f*grow)-ry;
+ float side2=(float)sideC.To(voiceSide,11,dt),tipX=headX+side2*11*zoom,tipY=Mid+(5*C(yaw)-(model==0?17:22)+15*Math.Max(Math.Max(doze,tuck),0))*zoom;
+ float x0=tipX+side2*rx*.62f,y0=tipY-(model==0?9:14)*zoom*(.4f+.6f*grow)-ry;
  x0=Math.Max(Math.Max(0,left)+rx+edge+1,Math.Min(Math.Min(N,right)-rx-edge-1,x0));
  y0=Math.Max(Math.Max(0,top)+ry+edge+1,y0);
  float dx=tipX-x0,dy=tipY-y0;
@@ -517,10 +533,10 @@ class PokeCursor:Form {
  foreach(var q in strokes){var p=new PointF[q.Length];for(int i=0;i<p.Length;i++)p[i]=new PointF(at+q[i].X*h,up+q[i].Y*h);g.DrawLines(brush,p);}
  at+=one*h+gap;}}}
  void Symbols(bool nap){
- if(!nap&&dizzy<=.05&&t-crash>2.55)return;
+ if(!nap&&dizzy<=.05&&t-crash>2.55&&!purring)return;
  using(Graphics g=Graphics.FromImage(frame)){
  g.SmoothingMode=SmoothingMode.AntiAlias;
- float px=Mid+14*S(yaw)*zoom,py=Mid+(5*C(yaw)-(model>6?39:37))*zoom;
+ float px=Mid+14*S(yaw)*zoom,py=Mid+(5*C(yaw)-(model>6?39:model>0?37:28))*zoom;
  if(t-crash<2.55){
  for(int i=0;i<3;i++){double a=t*7+i*2.094;float X=Mid+20*C(a),Y=Mid-25+6*S(a);
  PointF[] star=new PointF[10];for(int j=0;j<10;j++){float r=j%2==0?6:2.7f;star[j]=new PointF(X+r*S(.628*j),Y-r*C(.628*j));}
@@ -532,6 +548,8 @@ class PokeCursor:Form {
  using(var path=new GraphicsPath())using(var outline=new Pen(Color.White,2.7f){LineJoin=LineJoin.Round}){
  path.AddString("Z",FontFamily.GenericSansSerif,1,10+9*v,new PointF(px+6+13*v+3*S(t*3+i),Mid-15-36*v),StringFormat.GenericDefault);
  g.DrawPath(outline,path);using(var ink=new SolidBrush(Color.FromArgb((int)(255*S(v*Math.PI)),22,21,32)))g.FillPath(ink,path);}}
+}else if(purring&&model==0){
+ for(int i=-1;i<=1;i+=2)for(int j=0;j<2;j++){float r=16*zoom+j*4+S(t*19);using(var pen=new Pen(Color.FromArgb(200,245,171,45),2))g.DrawArc(pen,px-r,py+14-r,2*r,2*r,i==1?-26:154,52);}
  }}}
 
  float zoom=1.27f;
@@ -549,12 +567,38 @@ class PokeCursor:Form {
  public float x,y,z;
  public V(float a,float b,float c){x=a;y=b;z=c;}
  }
+ byte[] parts=new byte[W*W];byte part;
+ void Edges(){
+ for(int i=W*2;i<W*(W-2);i++){
+ if(parts[i]==0||pixels[i]==0||pixels[i]==(-16777216|eye))continue;
+ for(int k=0;k<4;k++){
+ int n=i+(k==0?-2:k==1?2:k==2?-2*W:2*W);
+ if(parts[i]!=parts[n]&&depth[n]>-900&&depth[i]>depth[n]+1.2f){
+ pixels[i]=-16777216|(skin==0?0x47474b:Shade(pixels[i]&0xffffff));break;}
+ }}}
  float pc=1,ps,tuck,sit,wash,wipe,lick;
  Channel sitC,washC,wipeC,lickC;
  V World(float a,float b,float z){
  float d=b*pc-(z-17)*ps;z=17+b*ps+(z-17)*pc;b=d;
  float xx=a*C(roll)-(z-17)*S(roll);
  return new V(xx*C(yaw)+b*S(yaw),b*C(yaw)-xx*S(yaw),17+a*S(roll)+(z-17)*C(roll)+lift);
+ }
+  int skin;
+ readonly string[] skinNames={"Nero originale","Bianco","Rosso tigrato","Siamese","Bianco e nero","Calico tricolore","Personalizzata"};
+ readonly int[,] colors={{0x080808,0xffc526,0xffffff},{0xfffdf7,0x126b83,0x363143},{0xf59a41,0x15705c,0xfff6df},{0xf5dfbd,0x78e0ff,0xffffff},{0x1e1e28,0xffd569,0xffffff},{0xfff6e5,0x58dec2,0x483a42},{0x080808,0xffc526,0xffffff}};
+ const int cream=0xfff6e5,orange=0xe58230,black=0x29232c,seal=0x51383a,ginger=0xb84b22;
+ int Fur=0x080808,eye=0xffc526,rim=0xffffff;
+ string SkinPath{get{return Path.Combine(Path.GetDirectoryName(pref),"skin.txt");}}
+ ToolStripMenuItem skins;
+ void SetSkin(int id,bool write){
+ skin=id;Fur=colors[id,0];eye=colors[id,1];rim=colors[id,2];
+ if(skins!=null)for(int i=0;i<7;i++)((ToolStripMenuItem)skins.DropDownItems[i]).Checked=id==i;
+ if(!write)return;
+ try{
+ Directory.CreateDirectory(Path.GetDirectoryName(pref));
+ File.WriteAllText(SkinPath+".tmp",id+" "+colors[6,0]+" "+colors[6,1]+" "+colors[6,2]);
+ if(File.Exists(SkinPath))File.Replace(SkinPath+".tmp",SkinPath,null);else File.Move(SkinPath+".tmp",SkinPath);
+ }catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor","Impossibile salvare la skin.",ToolTipIcon.Warning);}
  }
  // Models. Mudkip: Pokemon X/Y, #258. Nintendo / Game Freak / Creatures Inc.
  // Litten: Pokemon Sun/Moon, #725, same owners and extraction.
@@ -564,20 +608,42 @@ class PokeCursor:Form {
  int model;
  string ModelPath{get{return Path.Combine(Path.GetDirectoryName(pref),"personaggio.txt");}}
  ToolStripMenuItem character;
- void SelectModel(int id,bool save){
- LoadMesh(id>6?4:id>4?3:id>2?2:1);
- model=id;stamp=-10;
- for(int i=0;i<8;i++)((ToolStripMenuItem)character.DropDownItems[i]).Checked=id==i+1;
- if(save)try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(ModelPath,id.ToString());}
- catch(IOException){tray.ShowBalloonTip(2000,"PokeCursor","Impossibile salvare il personaggio.",ToolTipIcon.Warning);}
+ // Who can be chosen: the cat, drawn by the code, and one entry for every model found at start in the "modelli" folder.
+ // The four known names bring back their characters; any other file moves like the one whose skeleton it uses.
+ class Actor{public string name,file,key;public int model;public bool guest;}
+ List<Actor> cast=new List<Actor>();bool guest;
+ string[] ModelFolders{get{return new[]{Path.Combine(Application.StartupPath,"modelli"),Path.Combine(Path.GetDirectoryName(pref),"modelli")};}}
+ static readonly string[] Known={"mud","litten","sprig","pika"},KnownNames={"Mudkip","Litten","Sprigatito","Pikachu"};
+ void FindActors(){
+ cast.Clear();cast.Add(new Actor{name="Gatto",key="0"});
+ var files=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+ foreach(string dir in ModelFolders)try{
+ if(Directory.Exists(dir))foreach(string f in Directory.GetFiles(dir))if(f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)&&!files.ContainsKey(Path.GetFileNameWithoutExtension(f)))files.Add(Path.GetFileNameWithoutExtension(f),f);
+ }catch(Exception){}
+ for(int i=0;i<4;i++){string f;if(files.TryGetValue(Known[i],out f)&&Skeleton(f)==i+1)
+ for(int s=0;s<2;s++)cast.Add(new Actor{name=KnownNames[i]+(s==1?" Shiny":""),file=f,model=2*i+1+s,key=(2*i+1+s).ToString()});}
+ foreach(var f in files){
+ if(Array.IndexOf(Known,f.Key.ToLowerInvariant())>=0)continue;
+ int kind=Skeleton(f.Value);if(kind==0)continue;
+ for(int s=0;s<(TwoColours(f.Value,kind)?2:1);s++)cast.Add(new Actor{name=f.Key+(s==1?" Shiny":""),file=f.Value,model=2*kind-1+s,key=f.Key+"|"+s,guest=true});}}
+ void SelectModel(int at,bool save){
+ Actor who=cast[at];
+ if(at>0)try{LoadMesh(who.file);}
+ catch(Exception e){
+ tray.ShowBalloonTip(4000,"PokeCursor",who.name+": modello non valido ("+e.Message+")",ToolTipIcon.Warning);
+ character.DropDownItems[at].Enabled=false;SelectModel(0,false);return;}
+ model=who.model;guest=who.guest;stamp=-10;
+ for(int i=0;i<cast.Count;i++)((ToolStripMenuItem)character.DropDownItems[i]).Checked=at==i;
+ skins.Enabled=at==0;
+ if(save)try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(ModelPath,who.key);}
+ catch(Exception){tray.ShowBalloonTip(2000,"PokeCursor","Impossibile salvare il personaggio.",ToolTipIcon.Warning);}
  }
  void CharacterMenu(){
- character=new ToolStripMenuItem("Personaggio");
- string[] names={"Mudkip","Mudkip Shiny","Litten","Litten Shiny","Sprigatito","Sprigatito Shiny","Pikachu","Pikachu Shiny"};
- for(int i=0;i<8;i++){int j=i+1;character.DropDownItems.Add(names[i],null,delegate{SelectModel(j,true);});}
+ character=new ToolStripMenuItem("Personaggio");FindActors();
+ for(int i=0;i<cast.Count;i++){int j=i;character.DropDownItems.Add(cast[i].name.Replace("&","&&"),null,delegate{SelectModel(j,true);});}
  menu.Items.Insert(0,character);
- int id=7;try{if(File.Exists(ModelPath))int.TryParse(File.ReadAllText(ModelPath),out id);}catch(IOException){}
- SelectModel(id>0&&id<9?id:7,false);}
+ string key="7";try{if(File.Exists(ModelPath))key=File.ReadAllText(ModelPath).Trim();}catch(Exception){}
+ SelectModel(Math.Max(0,cast.FindIndex(delegate(Actor c){return c.key==key;})),false);}
  struct Bone{
  public int parent;
  public V pivot,X,Y,Z,O;
@@ -587,17 +653,44 @@ class PokeCursor:Form {
  struct Vertex{public V p;public int a,b,c,d;public float A,B,D,E,u,v;public byte mat;}
  int family;Bone[] bones; Vertex[] mesh; V[] proj;ushort[] tris;int[] tex;
  // Texture pages, each 256 high: body, eyes, mouth (Litten only), then the same for the shiny colours.
- void LoadMesh(int kind){
- if(family==kind)return;
- bones=new Bone[kind==1?35:kind==2?52:kind==3?66:32];float wide=kind==1||kind==4?256:512;
- using(var br=new BinaryReader(typeof(PokeCursor).Assembly.GetManifestResourceStream(kind==1?"Mudkip":kind==2?"Litten":kind==3?"Sprigatito":"Pikachu"))){
- for(int i=0;i<bones.Length;i++){bones[i].parent=br.ReadInt32();bones[i].pivot=new V(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());}
- int count=br.ReadInt32();tris=new ushort[br.ReadInt32()];mesh=new Vertex[count];float tall=kind==3?512:256;proj=new V[count];
- for(int i=0;i<count;i++)mesh[i]=new Vertex{p=new V(br.ReadSingle(),br.ReadSingle(),br.ReadSingle()),u=br.ReadSingle()*256,v=br.ReadSingle()*256,a=br.ReadByte(),b=br.ReadByte(),c=br.ReadByte(),d=br.ReadByte(),A=br.ReadSingle(),B=br.ReadSingle(),D=br.ReadSingle(),E=br.ReadSingle(),mat=br.ReadByte()};
- for(int i=0;i<count;i++)if(mesh[i].mat==0){mesh[i].u*=wide/256;mesh[i].v*=tall/256;}
- for(int i=0;i<tris.Length;i++)tris[i]=br.ReadUInt16();
- tex=new int[(kind==1?4:kind==3?12:8)*65536];Buffer.BlockCopy(br.ReadBytes(tex.Length*4),0,tex,0,tex.Length*4);
- family=kind;}}
+ // The file does not say its skeleton: only one number of bones and of pages agrees with its length. 0 = not a model.
+ static readonly int[] BoneCount={0,35,52,66,32},PageCount={0,4,8,12,8};
+ static int Skeleton(string file){
+ try{using(var s=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var br=new BinaryReader(s))
+ for(int k=1;k<5;k++){
+ if(s.Length<BoneCount[k]*16+8)continue;
+ s.Position=BoneCount[k]*16;long n=br.ReadInt32(),m=br.ReadInt32();
+ if(n>0&&n<65536&&m>0&&m<3000000&&m%3==0&&s.Length==BoneCount[k]*16+8+41*n+2*m+PageCount[k]*262144L)return k;}
+ }catch(Exception){}
+ return 0;}
+ // Without colours of its own for the second half there is no shiny entry.
+ static bool TwoColours(string file,int kind){
+ try{using(var s=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var br=new BinaryReader(s)){
+ int half=PageCount[kind]*131072;s.Position=s.Length-2L*half;byte[] a=br.ReadBytes(half),b=br.ReadBytes(half);
+ for(int i=0;i<half;i++)if(a[i]!=b[i])return true;}
+ }catch(Exception){}
+ return false;}
+ static float Real(BinaryReader br,float low,float high){float f=br.ReadSingle();if(!(f>=low&&f<=high))throw new InvalidDataException("numero fuori misura");return f;}
+ string loaded;
+ // Everything is checked before it replaces the model in use: a wrong file must not stop the program.
+ void LoadMesh(string file){
+ if(loaded==file)return;
+ int kind=Skeleton(file);if(kind==0)throw new InvalidDataException("file mancante o incompleto");
+ var newBones=new Bone[BoneCount[kind]];float wide=kind==1||kind==4?256:512,tall=kind==3?512:256;
+ using(var br=new BinaryReader(File.OpenRead(file))){
+ for(int i=0;i<newBones.Length;i++){int up=br.ReadInt32();if(i>0&&(up<0||up>=i))throw new InvalidDataException("scheletro");newBones[i].parent=up;newBones[i].pivot=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500));}
+ int count=br.ReadInt32();var newTris=new ushort[br.ReadInt32()];var newMesh=new Vertex[count];
+ for(int i=0;i<count;i++){
+ var v=new Vertex{p=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500)),u=Real(br,0,1)*256,v=Real(br,0,1)*256,a=br.ReadByte(),b=br.ReadByte(),c=br.ReadByte(),d=br.ReadByte(),A=Real(br,0,1.01f),B=Real(br,0,1.01f),D=Real(br,0,1.01f),E=Real(br,0,1.01f),mat=br.ReadByte()};
+ if(Math.Max(Math.Max(v.a,v.b),Math.Max(v.c,v.d))>=newBones.Length)throw new InvalidDataException("osso di un vertice");
+ // The expressions of a face are rows 64 points high, one below the other.
+ if(v.mat>(kind==1?1:kind==4?3:2)||v.mat>0&&kind!=3&&v.v>66)throw new InvalidDataException("materiale o texture di un vertice");
+ if(v.mat==0){v.u*=wide/256;v.v*=tall/256;}
+ newMesh[i]=v;}
+ for(int i=0;i<newTris.Length;i++){newTris[i]=br.ReadUInt16();if(newTris[i]>=count)throw new InvalidDataException("triangolo");}
+ var newTex=new int[PageCount[kind]*65536];byte[] page=br.ReadBytes(newTex.Length*4);if(page.Length!=newTex.Length*4)throw new InvalidDataException("texture");
+ Buffer.BlockCopy(page,0,newTex,0,page.Length);
+ bones=newBones;mesh=newMesh;tris=newTris;tex=newTex;proj=new V[count];family=kind;loaded=file;coatOf=-1;}}
  void Joint(int i,float tilt=0,float twist=0,float leanSide=0){
  Bone b=bones[i],par=bones[b.parent];
  float c=C(tilt),s=S(tilt),m=C(twist),n=S(twist),g=C(leanSide),h=S(leanSide);
@@ -636,7 +729,7 @@ class PokeCursor:Form {
  switch(i){
  case 4:Joint(i,.06f*flinch-.05f*jet,turn*-.13f);break;
  case 5:Joint(i,.35f*lookUp-.35f*pitch+.05f*doze+.05f*tuck,-.35f*lookSide);break;
- case 6:Joint(i,.65f*lookUp+.24f-.6f*pitch+.2f*flinch+.12f*jet+.1f*doze+.1f*tuck-(family==3?.34f:.15f)*wash-.07f*lick+.03f*S(t*3)-.12f*typing-.05f*(tapC[0].value+tapC[1].value)*typing,-.65f*lookSide-.24f*wash-turn*.05f+.05f*typing*(tapC[0].value-tapC[1].value),.06f*swing+.09f*Nod());break;
+ case 6:Joint(i,.65f*lookUp+.24f-.6f*pitch+.2f*flinch+.12f*jet+.1f*doze+.1f*tuck-(family==3?.34f:.15f)*wash-.07f*lick+.03f*S(t*3)-.12f*typing-.05f*(tapC[0].value+tapC[1].value)*typing,-.65f*lookSide-.24f*wash-turn*.05f+.05f*typing*(tapC[0].value-tapC[1].value),.06f*swing+.09f*purringValue());break;
  case 9:case 10:Joint(i,.3f*flinch+.05f*S(t*3+i),0,0);break;
  case 11:case 12:Joint(i,.08f*S(phase)*gait+.2f*flinch,0,.05f*S(t*4));break;
  case 14:case 20:Joint(i,.5f*step+.9f*stretch*free-.55f*coil*free-pitch+.95f*grip-.95f*lie+hi+(a==1?((family==3?1.95f:1.35f)*wash+.25f*wipe+1.9f*claw)*free:0),0,-a*.05f-a*across);break;
@@ -713,7 +806,7 @@ class PokeCursor:Form {
  if(Math.Abs(S(yaw))>.18f+.44f*flowC.value)tailSide=Math.Sign(S(yaw));
  float show=tailC.To(-tailSide*.85*C(yaw)*(1-.5*grip),9,frameTime);
  // Running, the tail streams out level behind the body and a slow soft wave travels from its root to its tip.
- float flow=flowC.To(mode==2||running?1:0,11,frameTime)*free*(1-tuck)*(1-typing),still=1-flow;
+ float flow=flowC.To(mode==2||running||Jumping?1:0,11,frameTime)*free*(1-tuck)*(1-typing),still=1-flow;
  Joint(29,(.10f*S(t*2.2)+.22f*bound)*still-.30f*pitch*(1-grip)*still-.35f*grip+.15f*jet-.10f*doze+flow*(.36f-pitch+.09f*S(t*8)),show*(1+.2f*flow)+.12f*S(t*2)*still+turn*.20f-.12f*sway-grip*trailR*.6f+flow*.07f*S(t*6.3));
  Joint(30,(.05f*S(t*2.2-.6)+.05f*walk*C(phase*2-1.2))*still+flow*(.72f+.15f*S(t*8-1.1)),(.10f*S(t*2-.6)-.08f*sway)*still+flow*.11f*S(t*6.3-1.1));
  Joint(31,(.04f*S(t*2.2-1.2)+.06f*walk*C(phase*2-2))*still+flow*(.04f+.21f*S(t*8-2.2)),(.08f*S(t*2-1.2)-.08f*sway)*still+flow*.15f*S(t*6.3-2.2));}
@@ -766,7 +859,7 @@ class PokeCursor:Form {
   // Quarter-turn apart: sideways reach and lift of each diagonal pair.
  float across=.30f*S(phase)*pivot*(float)pivotSign,up1=.55f*Math.Max(0,C(phase))*pivot,up2=.55f*Math.Max(0,-C(phase))*pivot;
  double wink=(t+.7)%4.3;
- lids=nap||dizzy>.05||tuck>.5f||wash>.4||cuddled?1:fall>.5?.6f:Math.Max(wary?.3f:0,wink<.17?S(wink/.17*Math.PI):0);
+ lids=nap||dizzy>.05||tuck>.5f||wash>.4||purring?1:fall>.5?.6f:Math.Max(wary?.3f:0,wink<.17?S(wink/.17*Math.PI):0);
  if(family==4)PosePika(jet,swing,across,up1,up2);
  else if(family>1)PoseLitten(jet,swing,across,up1,up2);
  else for(int i=4;i<35;i++){
@@ -782,7 +875,7 @@ class PokeCursor:Form {
  case 19:case 31:Joint(i,.65f*step+.96f*stretch-.58f*coil+.64f*stand+1.18f*doze+1.05f*tuck+hi+(a==1?1.42f*wash+.33f*wipe+1.9f*claw:0),0,-a*.12f-a*across);break;
  case 20:case 32:Joint(i,-.31f*Math.Max(0,-step)-1.4f*hi+(a==1?.7f*wash:0));break;
  case 21:case 33:Joint(i,-.48f*step-.6f*stretch-.5f*stand);break;
- case 24:Joint(i,.9f*lookUp-pitchBody*.9f+.25f*flinch-.15f*jet-.28f*doze+.1f*tuck-.18f*wash-.07f*lick+.03f*S(t*3),-.9f*lookSide-.24f*wash-turn*.05f,.07f*swing+.09f*Nod());break;
+ case 24:Joint(i,.9f*lookUp-pitchBody*.9f+.25f*flinch-.15f*jet-.28f*doze+.1f*tuck-.18f*wash-.07f*lick+.03f*S(t*3),-.9f*lookSide-.24f*wash-turn*.05f,.07f*swing+.09f*purringValue());break;
  case 25:Joint(i,.11f*S(phase)*walk+.2f*flinch+.21f*jet+.6f*tuck,0,.09f*S(t*4));break;
  case 26:Joint(i,.1f*S(phase-.6)*walk+.12f*jet,0,.12f*S(t*4-.6));break;
  case 28:Joint(i,.365f-.495f*jet*(Effect==1?.6f:1));break;
@@ -800,8 +893,8 @@ class PokeCursor:Form {
  V at=new V(a.x*v.A+b.x*v.B+c.x*v.D+d.x*v.E,a.y*v.A+b.y*v.B+c.y*v.D+d.y*v.E,a.z*v.A+b.z*v.B+c.z*v.D+d.z*v.E);
  proj[i]=ProjectMud(tuck>.01f?Round(at,v.mat,Ease(tuck)):at);}
  bool two=family==2,three=family==3,four=family==4;
- int face=nap||dizzy>.05||tuck>.5f||wash>.4||cuddled?2:lids>.45f||wary||fall>.5f?1:0,grin=jet>.2f?2:dragging?1:0,glow4=jet>.2f?1+(int)(t*16)%2:cuddled?1+(int)(t*7)%2:0;
- int expression=two?(nap||dizzy>.05||tuck>.5f||wash>.4||cuddled?2*64*256:fall>.5?3*64*256:jet>.2||wary?128:0):nap||dizzy>.05||tuck>.5f||fall>.5?2*64*256:wash>.4||cuddled?64*256+128:jet>.2?128:0;
+ int face=nap||dizzy>.05||tuck>.5f||wash>.4||purring?2:lids>.45f||wary||fall>.5f?1:0,grin=jet>.2f?2:dragging?1:0,glow4=jet>.2f?1+(int)(t*16)%2:purring?1+(int)(t*7)%2:0;
+ int expression=two?(nap||dizzy>.05||tuck>.5f||wash>.4||purring?2*64*256:fall>.5?3*64*256:jet>.2||wary?128:0):nap||dizzy>.05||tuck>.5f||fall>.5?2*64*256:wash>.4||purring?64*256+128:jet>.2?128:0;
  int farLegs=0;if(four&&tuck<.3f&&Math.Abs(S(yaw))>.3f){float zl=ProjectMud(bones[20].Apply(new V(4,0,8))).z,zr=ProjectMud(bones[20].Apply(new V(-4,0,8))).z;farLegs=zl<zr?1:2;}
  for(int i=0;i<tris.Length;i+=3){
  int ja=tris[i],jb=tris[i+1],jc=tris[i+2];
@@ -830,14 +923,14 @@ class PokeCursor:Form {
  int from=family==1?(model==2?131072:0):family==3?(model==6?393216:0):model%2==0?262144:0;
  foreach(var v in mesh)if(v.mat==0){int c=tex[from+((int)v.v&(family==3?511:255))*wide+((int)v.u&(wide-1))]&0xffffff,q;n.TryGetValue(c,out q);n[c]=++q;if(q>best){best=q;coat=c;}}
  return coat;}
- float Nod(){return humLevel.value*S(t*28);}
+ float purringValue(){return humLevel.value*S(t*28);}
 
  // Click effects. Mudkip: 0 jet, 1 bubbles, 2 whirlpool. Litten: 3 small fire, 4 flamethrower (as long as the button is held), 5 fire whirl.
  double heldAt=-10;
  int Effect{get{return (family-1)*3+(action==1?0:action==0?1:2);}}
  double FxLength{get{switch(Effect){case 0:return .85;case 1:return 1.5;case 2:return 1.45;case 3:return 1.0;case 6:return .95;case 9:return .75;case 10:return Math.Max(.6,heldAt-stamp+.12);case 11:return 1.15;case 7:return Math.Max(.85,heldAt-stamp+.12);case 4:return Math.Max(.6,heldAt-stamp+.12);default:return 1.45;}}}
  double FxTail{get{return Effect==4?.42:Effect==7?.46:0;}}
- bool FxActive{get{return !dragging&&t-stamp<FxLength;}}
+ bool FxActive{get{return model>0&&!dragging&&t-stamp<FxLength;}}
  static Color Al(double alpha,int rgb){return Color.FromArgb(alpha>=128?255:alpha>=44?120:0,Color.FromArgb(-16777216|rgb));}
  static void Dot(Graphics g,Color c,float x,float y,float rx,float ry){if(c.A<3||rx<.15f||ry<.15f)return;using(var b=new SolidBrush(c))g.FillEllipse(b,x-rx,y-ry,2*rx,2*ry);}
  static float Rnd(double n){double v=Math.Sin(n*12.9898+4.137)*43758.5453;return (float)(v-Math.Floor(v));}
@@ -1123,20 +1216,19 @@ class PokeCursor:Form {
  bolts.Clear();thick.Clear();for(int j=0;j<3;j++){float an=-.25f+j*1.25f+.9f*Rnd(id+j*3.3+c*9),r0=3.9f*zoom,r1=r0+(1.6f+2.2f*Rnd(id+j+c*5))*size*zoom;
  Strand(new PointF(collar[c].X+C(an)*r0,collar[c].Y+S(an)*r0),new PointF(collar[c].X+C(an)*r1,collar[c].Y+S(an)*r1),.95f*zoom,.9f*zoom,2,id+j*7+c*31,0);}
  Needle(g,Flat(255,0xff9d00),.5f*zoom);Needle(g,Flat(255,HotC),0);}}
- // Cuddled, Pikachu keeps its eyes shut, cheeks lit, tiny sparks around them and a small heart that floats up.
+ // Cuddled, the others do not purr: eyes shut and a small heart that floats up. Pikachu's cheeks light up too, with tiny sparks around them.
  double heartAt=-10;
  static void Heart(Graphics g,Color c,float x,float y,float r){
  using(var p=new GraphicsPath())using(var b=new SolidBrush(c)){
  p.AddBezier(x,y+r*.95f,x-r*1.55f,y-r*.05f,x-r*.85f,y-r*1.15f,x,y-r*.38f);
  p.AddBezier(x,y-r*.38f,x+r*.85f,y-r*1.15f,x+r*1.55f,y-r*.05f,x,y+r*.95f);g.FillPath(b,p);}}
  void Cuddle(){
- if(family!=4)return;
- if(cuddled&&t-heartAt>1.5)heartAt=t;
+ if(purring&&t-heartAt>1.5)heartAt=t;
  double u=(t-heartAt)/1.35;bool love=u>=0&&u<1&&!dragging&&!InPortal&&t-crash>2.55;
- if(!cuddled&&!love)return;
+ if(!purring&&!love)return;
  using(var g=Graphics.FromImage(frame)){
  g.SmoothingMode=SmoothingMode.AntiAlias;
- if(cuddled&&(long)Math.Floor(t*11)%3!=2)Charge(g,Math.Floor(t*11)*17.3,.8f);
+ if(family==4&&purring&&(long)Math.Floor(t*11)%3!=2)Charge(g,Math.Floor(t*11)*17.3,.8f);
  if(love){
  float grow=Ease(u/.18)*(1-Ease((u-.78)/.22)),r=5.4f*zoom*grow*(1+.08f*S(t*9)),X=mouth.X+(7*S(u*5)-3*S(yaw))*zoom*.6f,Y=mouth.Y-(27+15*(float)u)*zoom;
  if(r>.4f){Heart(g,Color.White,X,Y,r+1.7f*zoom*grow);Heart(g,Flat(255,0xf0465a),X,Y,r);}}}}
@@ -1194,9 +1286,85 @@ class PokeCursor:Form {
  case 4:FlameThrower(g,len);break;
  default:Whirl(g,a,len,true);break;}}
  }
+ void SkinMenu(){
+ skins=new ToolStripMenuItem("Skin");
+ for(int i=0;i<7;i++){int j=i;var item=new ToolStripMenuItem(skinNames[j]);
+ item.Click+=delegate{SetSkin(j,true);};skins.DropDownItems.Add(item);}
+ skins.DropDownItems.Add(new ToolStripSeparator());
+ var edit=new ToolStripMenuItem("Modifica personalizzata");
+ string[] fields={"Pelo","Occhi","Contorno"};
+ for(int i=0;i<3;i++){int j=i;
+ edit.DropDownItems.Add(fields[j]+"...",null,delegate{
+ using(var picker=new ColorDialog{FullOpen=true,Color=Color.FromArgb(-16777216|colors[6,j])}){
+ if(picker.ShowDialog()!=DialogResult.OK)return;
+ colors[6,j]=picker.Color.ToArgb()&0xffffff;SetSkin(6,true);
+ }});}
+ edit.DropDownItems.Add("Ripristina colori",null,delegate{for(int i=0;i<3;i++)colors[6,i]=colors[0,i];SetSkin(6,true);});
+ skins.DropDownItems.Add(edit);menu.Items.Add(skins);
+ try{
+ if(File.Exists(SkinPath)){
+ var fieldsSaved=File.ReadAllText(SkinPath).Split(' ');
+ int[] n=Array.ConvertAll(fieldsSaved,Int32.Parse);
+ if(n.Length==4&&n[0]>=0&&n[0]<7&&Array.TrueForAll(n,v=>v>=0&&v<=0xffffff)){
+ for(int i=0;i<3;i++)colors[6,i]=n[i+1];SetSkin(n[0],false);return;}
+ }}catch(Exception){}
+ SetSkin(0,false);
+ }
+ static int Shade(int col){
+ int lum=3*(col>>16)+6*((col>>8)&255)+(col&255);
+ return lum<1100?0x47474b:((col>>1)&0x7f7f7f)+0x242424;
+ }
+ int Tail(float f){
+ if(skin==2)return f>.87f||Math.Abs(f-.62f)<.065f||Math.Abs(f-.31f)<.065f?ginger:Fur;
+ if(skin==3)return seal;
+ if(skin==4&&f>.78f)return cream;
+ if(skin==5)return f>.83f?cream:f>.47f?black:orange;
+ return Fur;}
+ int Foot(float v){
+ if(skin==3&&v>.52f)return seal;
+ if((skin==4||skin==2)&&v>.72f)return cream;
+ return Fur;}
+ int Ear(int side){
+ if(skin==3)return seal;
+ if(skin==5)return side<0?orange:black;
+ return Fur;}
+ int Face(float x,float y,float z,float ex,float ey){
+ float a=Math.Abs(x);int c=Fur;
+ if(skin==2){
+ if(z>5.3f && (a<1.35f||Math.Abs(a-4.4f)<1.15f&&z>6.8f))c=ginger;
+ if(a>8.6f&&y>0&&Math.Abs(z+1)<.95f)c=ginger;
+ if(z< -2.7f-.55f*a)c=cream;
+ }else if(skin==3){
+ if(y>0 && x*x*.68f+z*z<84)c=seal;
+ }else if(skin==4){
+ if(y>0&&z<4-2.45f*a||z< -6)c=cream;
+ }else if(skin==5){
+ if(z> -4&&x< -1.4f+.32f*z)c=orange;
+ if(z> -3&&x>1.3f-.36f*z)c=black;
+ if(y<0&&z>1)c=black;
+ }
+ if(skin>=1&&skin<=5&&y>0){
+ if(Math.Abs(ex)<3.15f&&ex*ex+ey*ey<8.95f)c=black;
+ if(a<1.5f&&z< -1.85f&&z> -3.4f+a)c=0xbf6271;
+ }
+ return c;}
+ int Body(float x,float y,float z){
+ if(skin==2){
+ float line=Math.Abs(y-.24f*x);
+ if(z>1.5f&&(line<1.55f||Math.Abs(line-6)<1.35f||Math.Abs(line-12)<1.1f))return ginger;
+ if(z< -5)return cream;
+ }
+ if(skin==4&&(z< -4.7f||y>11&&Math.Abs(x)<6))return cream;
+ if(skin==5){
+ if((y+8)*(y+8)+(x+3)*(x+3)*.52f+(z-5)*(z-5)*.49f<60)return black;
+ if((y-4)*(y-4)+(x-3)*(x-3)*.65f+(z-4)*(z-4)*.52f<53)return orange;
+ if((y-6)*(y-6)+(x+7)*(x+7)+(z-1)*(z-1)<28)return orange;}
+ return Fur;
+ }
 
 
  void ball(float a,float b,float z,float radius,int color){sphere(World(a,b,z),radius,color);}
+ bool sleeping;
  void sphere(V p,float radius,int color){
  float co=C(yaw),si=S(yaw),cr=C(roll),sr=S(roll); float scale=zoom*2, cx=N+p.x*scale,cy=N+(p.y*ca-p.z*sa+19)*scale,cz=(p.y*sa+p.z*ca)*scale,r=radius*scale;
  int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),bottom=Math.Min(W-1,(int)(cy+r));
@@ -1208,42 +1376,244 @@ class PokeCursor:Form {
  if(d<=0)continue;
  float dz=(float)Math.Sqrt(d),v=cz+dz;
  if(v<=depth[i])continue;
- depth[i]=v;
+ depth[i]=v;parts[i]=part;
  pixels[i]=unchecked((int)0xff000000)|color;
  }}}
 
+ void oval3(float a,float b,float z,float w,float len,float height,int color){
+ V p=World(a,b,z);
+ float co=C(yaw),si=S(yaw),cr=C(roll),sr=S(roll),scale=zoom*2;
+ float cx=N+p.x*scale,cy=N+(p.y*ca-p.z*sa+19)*scale,cz=(p.y*sa+p.z*ca)*scale,r=Math.Max(w,Math.Max(len,height))*scale;
+ int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),bottom=Math.Min(W-1,(int)(cy+r));
+ float X=(-sa*si*cr+ca*sr)/w,Y=(sa*co*pc+(ca*cr+sa*si*sr)*ps)/len,Z=((ca*cr+sa*si*sr)*pc-sa*co*ps)/height,A=X*X+Y*Y+Z*Z;
+ for(int y=Math.Max(0,(int)(cy-r));y<=bottom;y++){
+ float dy=(y-cy)/scale;
+ for(int x=l,i=y*W+l;x<=h;x++,i++){
+ float dx=(x-cx)/scale,ax=dx*co-ca*dy*si;
+ float xx=(ax*cr-sa*dy*sr)/w,yy=((dx*si+ca*dy*co)*pc+(-sa*dy*cr-ax*sr)*ps)/len,zz=((-sa*dy*cr-ax*sr)*pc-(dx*si+ca*dy*co)*ps)/height;
+ float B=xx*X+yy*Y+zz*Z,D=B*B-A*(xx*xx+yy*yy+zz*zz-1);
+ if(D<0)continue;
+ float q=((float)Math.Sqrt(D)-B)/A,v=cz+q*scale;
+ if(v<=depth[i])continue;
+ depth[i]=v;parts[i]=part;
+ if(color==-1){
+ float fx=(xx+q*X)*w,fy=(yy+q*Y)*height,fz=(zz+q*Z)*height; float ex=fx-(fx<0?-6.65f:6.65f),ey=.285f*fy-.95853f*fz;
+ float d2=ex*ex+ey*ey;
+ int c=Fur;
+ ex=fx-(fx<0?-5:5);ey=(.14f+.145f*flinch)*fy-.99f*fz;d2=ex*ex+ey*ey;
+ c=Face(fx,fy,fz,ex,ey); if(fy>0 && (dizzy>.05&&fall<=.5&&t-crash>2.55?Swirl(ex,ey,fx<0?-1:1):sleeping?Math.Abs(ex)<2.95f && Math.Abs(ey+1.15f-.23f*ex*ex)<.55f:d2<9+3.6f*flinch && d2>4.5f+2.25f*flinch))c=eye;
+ pixels[i]=unchecked((int)0xff000000)|c;
+ }else if(part==0 && color==Fur && w>6 && (skin==2||skin==4||skin==5)){pixels[i]=-16777216|Body(a+(xx+q*X)*w,b+(yy+q*Y)*len,z+(zz+q*Z)*height-19-bob);}else pixels[i]=unchecked((int)0xff000000)|color;
+ }}}
 
  double oldX,oldY;
  float gait,turn;
  int[] rows=new int[W*W];
-unsafe void Render(){
- for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;}
+ void Smooth(){
+ int d=(int)(zoom*3.2f),size=2*d+1;
+ for(int y=0;y<W;y++){
+ int sum=0;
+ for(int x=0,i=y*W;x<W;x++,i++){
+ if(pixels[i]!=0)sum++;
+ if(x>=size && pixels[i-size]!=0)sum--;
+ if(x>=d)rows[i-d]=sum;}}
+ for(int x=d;x<W-d;x++){
+ int sum=0;
+ for(int y=0,i=x;y<W;y++,i+=W){
+ sum+=rows[i];if(y>=size)sum-=rows[i-size*W];
+ if(y<size)continue;
+ int k=i-d*W;
+ if(sum*2<size*size)pixels[k]=0;
+ else if(pixels[k]==0){int fill=-16777216|Fur;if(skin>0 && skin<6){for(int j=1;j<=d;j++){int n=j*W;if(depth[k-n]>-900){fill=pixels[k-n];break;}if(depth[k+n]>-900){fill=pixels[k+n];break;}if(depth[k-j]>-900){fill=pixels[k-j];break;}if(depth[k+j]>-900){fill=pixels[k+j];break;}}}pixels[k]=fill;}
+ }}}
+ // The part of the final image that holds the character and its white border: outside there is only the shadow, so the large window costs little.
+ int boxLeft=0,boxRight=N,boxTop=0,boxBottom=N,shadeX,shadeY;
+ unsafe void Sketch(){
+ int l=W,r=-1,top=W,low=-1;
+ fixed(int* all=pixels)for(int y=0;y<W;y++){
+ int* row=all+y*W;int a=0,b=W-1;
+ while(a<W&&row[a]==0)a++;
+ if(a==W)continue;
+ while(row[b]==0)b--;
+ l=Math.Min(l,a);r=Math.Max(r,b);if(top==W)top=y;low=y;}
+ // The border is looked for up to 6 points away without stopping at the sides: near them everything is looked at.
+ if(r>=0&&(l<8||r>=W-8)){l=0;r=W-1;top-=1;low+=1;}
+ boxLeft=Math.Max(0,(l-6)/2);boxRight=Math.Min(N,(r+6)/2+1);boxTop=Math.Max(0,(top-6)/2);boxBottom=Math.Min(N,(low+6)/2+1);
+ shadeX=(int)(20*zoom)+1;shadeY=(int)(8.1f*zoom)+1;}
+ // True for a transparent point; skips the rest of an empty row too.
+ unsafe bool Empty(int j,ref int i,int* dst){
+ bool body=j>=boxTop&&j<boxBottom,shade=Math.Abs(j-Mid-20*zoom)<=shadeY;
+ if(!body&&!shade){for(;i<N;i++)dst[j*N+i]=0;return true;}
+ if(body&&i>=boxLeft&&i<boxRight||shade&&Math.Abs(i-Mid)<=shadeX)return false;
+ dst[j*N+i]=0;return true;}
+ unsafe void Render(){
+ for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;parts[i]=0;}
  
  float run=gait;
  bool nap=doze>.74f;
  Stance();
  bob=(1-doze)*(S(phase)*S(phase)*run*.48f+S(t*2)*.34f+humLevel.value*.37f*S(t*52))+doze*(-7+.55f*S(t*2.7));
- if(model<3){deskY=11;deskZ=1.5f;deskWidth=14;}
+ float walking=gait*(1-bound);float sway=walking*S(phase+.3),hips=turn*5-1.6f*sway,chest=1.2f*sway;
+ float rump=18.2f+bob+walking*S(2*phase-.8)-coil*4+land*3,shoulder=19.2f+bob+walking*S(2*phase+.8)-coil*3+push*4-land*4;
+ // Sitting tall; lower when the paws are busy on the keyboard.
+ float upright=sit*(1-doze)*(1-typing)*(1-tuck);
+ shoulder+=stand*12+sit*2.7f+upright*3.6f; rump+=stand*1.5f-sit*8*(1-doze)-upright*1.2f;
+ shoulder+=(16-shoulder)*tuck; rump+=(16-rump)*tuck;
+ float drawBack=flinch*3.25f+brace*1.25f; rump-=brace*1.6f;shoulder+=flinch*1.3f+brace*.4f;
+ if(model==0){deskY=14;deskZ=1.5f;deskWidth=14;}
+ else if(model<3){deskY=11;deskZ=1.5f;deskWidth=14;}
  else if(model<7){deskY=10;deskZ=1.5f;deskWidth=14;}
  else{deskY=7;deskZ=4;deskWidth=12;}
- DrawMud(nap);oldX=x;oldY=y;
+ if(model>0){DrawMud(nap);oldX=x;oldY=y;}else{
+ part=0;
+ for(int j=0;j<4;j++){
+ int a=(j%2)*2-1,b=j<2?1:-1;
+ double q=phase/(2*Math.PI)+(a<0?.5:0)+(b<0?.58:0);q-=Math.Floor(q);
+ float f=(float)Math.Min(1,q/.46),arc=S(f*Math.PI);
+ float reach=(q<.46?2*f*f*(3-2*f)-1:1-(float)((q-.46)/.54)*2)*gait;
+ float raw=q<.46?2*f*f*(3-2*f)-1:1-(float)((q-.46)/.54)*2;
+ float bend=arc*arc*Math.Max(gait,pivot*.8f);
+ float strike=b==1?(a>0?left.value:right.value):0;
+ float baseX=b==1?chest:hips,baseZ=b==1?shoulder:rump;
+ float px=a*4.8f+baseX,py=b*11.4f,tx=a*5.7f+baseX*.55f,ty=b*11+reach*7,tz=3.65f+bend*4;
+ tx+=raw*pivot*(float)pivotSign*b*4.2f; // turning on the spot: feet step sideways around the body
+ if(bound>.001f){
+ float stagger=a*1.6f*bound;
+ py+=b*(stretch*5-coil*3);
+ ty+=(b*11-ty)*bound+b*(stretch*(b>0?24:16)-coil*6)+stagger+land*(b>0?5:10);
+ tz+=(3.65f-tz)*bound+flight*(b>0?5:8)+(b>0?push*8:land*8);
+ bend=bend*(1-bound)+coil*.8f;
+ }
+ if(b==1){
+ py-=stand*4;ty+=(20-ty)*stand;tz+=(33+gait*S(phase)*.45f-tz)*stand;
+ strike*=1-stand;tx-=a*stand*.7f;
+ }else{ty+=stand*6;py+=stand*5;}
+ if(b>0){
+ py-=5*sit+.6f*upright+drawBack-reachOut;ty-=4.2f*upright;
+ ty-=1.6f*brace;
+ if(a==1){
+ tx+=(4.8f-tx)*wash;
+ ty+=(19-ty)*wash+wipe*1.2f;
+ tz+=(22-tz)*wash+wipe*10;
+ }
+ }else{
+ py+=sit*4-1.6f*brace;
+ ty+=sit*8+upright*3.5f;tx+=a*1.6f*upright;
+ }
+ if(strike>.002f){
+ V on;Nearest(px,py,baseZ,x,y,yaw,out on);
+ tx+=(on.x-tx)*strike;ty+=(on.y-1.15f-ty)*strike;tz+=(on.z-tz)*strike+(a>0?upLeft.value:upRight.value)*(1-stand);}
+ if(b==1&&a==1&&claw>0){ty+=10*claw;tz+=27*claw;}
+ ty+=(b*7-ty)*doze;tz+=(4-tz)*doze;
+ py+=(b*4-py)*tuck;ty+=(b*4-ty)*tuck;tz+=(12-tz)*tuck;
+ if(b==1&&typing>.001f){
+ int w=a>0?0:1;V key=Desk(pawU[w].value,pawV[w].value,4.1f+4.2f*(1-tapC[w].value));
+ tx+=(key.x-tx)*typing;ty+=(key.y-ty)*typing;tz+=(key.z-tz)*typing;}
+ // Two links of 9.5 units. Move the shoulder and bend the joint, never scale the limb.
+ float ik=b==1?Math.Max(Ease(strike*3),Math.Max(Ease(typing),a==1?claw:0)):0;
+ float dyL=ty-py,dzL=tz-baseZ,dxL=tx-px;
+ float len=(float)Math.Sqrt(dxL*dxL+dyL*dyL+dzL*dzL);
+ if(len>19 && ik>.001f){
+ float fix=19/len;
+ tx=px+dxL*fix;ty=py+dyL*fix;tz=baseZ+dzL*fix;}
+ float norm=(float)Math.Sqrt(dyL*dyL+dzL*dzL)+.001f;
+ float joint=(float)Math.Sqrt(Math.Max(0,90.25f-len*len*.25f));
+ float jy=b*joint*dzL/norm,jz=-b*joint*dyL/norm;
+ if(b==1&&a==1&&wash>.02f)part=3;
+ for(int i=0;i<=18;i++){
+ float v=i/18f,k=1-v;
+ float curve=4*v*k*(1-strike)*(1-.76f*stretch);
+ float xx=px*k+tx*v+a*.95f*curve;
+ float yy=py*k+ty*v-b*curve*(1.15f+2.6f*bend)+b*S(v*6.28)*curve*(b>0?1.1f:1.75f);
+ float zz=baseZ*k+tz*v;if(b>0){zz-=stand*3.1f*4*v*k;yy+=stand*(1.15f+2.6f*bend)*curve;}
+ float tent=2*Math.Min(v,k);
+ xx+=(px*k+tx*v-xx)*ik;yy+=(py*k+ty*v+jy*tent-yy)*ik;zz+=(baseZ*k+tz*v+jz*tent-zz)*ik;
+ ball(xx,yy,zz,2.45f+3.65f*k*k+.75f*v*v*v,Foot(v));}
+ if(strike>.6f){V tip=Screen2(new V(tx,ty+1.15f,tz));tapX=tip.x/2;tapY=tip.y/2;}
+ oval3(tx,ty+1.15f,tz,3.42f,4.35f,3.55f,Foot(1));part=0;
+ }
+ oldX=x;oldY=y;
+ float front=16-7*doze-1.2f*upright+reachOut*.8f,head=31.2f+bob-10.2f*doze+3.4f*upright;
+ front+=stretch*8-coil*4-stand*10;head+=stand*11-coil*4-land*5-stretch*3+push*2;
+  float hx=chest*.6f-turn*1.8f+wash*1.35f-6*doze;
+ front-=flinch*5.8f+brace*1.25f;head+=2.15f*flinch;front-=sit*7;head+=sit*2-wash*4-lick*1.4f;
+ front+=(5-front)*tuck;head+=(18-head)*tuck;hx*=1-tuck;
+ head+=walking*.75f*S(phase*2+.1);
+ for(int i=0;i<=26;i++){
+ float v=i/26f,k=1-v;
+ float side=hips*k+chest*v+(1.45f-turn*3)*S(Math.PI*v);
+ float waist=S(Math.PI*v);
+ float offset= -11+22*v+stand*(6-10*v)+(2*v-1)*(stretch*6-coil*3);
+ offset+=reachOut*v+.4f*upright*(1-v)-(sit*5+.6f*upright)*v;
+ offset-=brace*1.15f*(1-v)+drawBack*v*v;offset*=1-.56f*tuck;
+ float h=rump*k+shoulder*v-.9f*flinch*v+(1.25f+coil*4-stretch*1.2f)*waist+1.8f*v*v;
+ float w=8.75f-1.05f*waist-.6f*v+4*tuck+sit*k;
+ oval3(side,offset,h,w,4.7f+3.6f*C(Math.PI*v)*C(Math.PI*v)-1.4f*flinch*v*v,w+.6f,Fur);} oval3((hips+chest)*.5f+.9f-turn*1.6f,-.5f-sit*2-1.5f*upright+reachOut*.4f,(rump+shoulder)*.5f-1.35f-1.35f*doze,8.05f+4.95f*doze+7.25f*tuck,13.5f-stand*4+stretch*6-coil*2+2.5f*doze+2.1f*tuck,9.15f-1.15f*doze+6.6f*tuck,Fur);
+ for(int i=0;i<=10;i++){
+ float v=i*.1f;
+ oval3(chest*(1-v)+hx*v,(9-2*stand-sit*4-drawBack+reachOut)*(1-v)+front*v+stretch*4*(1-v)-1.3f*flinch*S(Math.PI*v),shoulder+1+(head-shoulder-1)*v,8.4f-.95f*S(v*Math.PI),8.6f-.85f*flinch,6,Fur);} if(upright>.02f){
+ // Folded hind legs: a thigh on each side.
+ part=4;
+ for(int a=-1;a<=1;a+=2)oval3(hips+a*(6.2f+1.4f*upright),-5.2f,rump-3.2f+4*(1-upright),1+3.9f*upright,2+6*upright,2+5*upright,Fur);
+ }
+ part=1;for(int i=0;i<=40;i++){
+ float f=i/40f;
+ float wrap=Math.Max(tuck,Ease((doze-.14*f)/.86));
+ float tailX=hips*(1-f)+f*(7+4*S(t*2+f*2)+turn*7+gait*3*S(phase-3*f));
+ float tailY=-13-6*S(f*2.1f)-stretch*(5+19*f);
+ float tailZ=rump+2+brace*f*5+(28-stretch*22)*f;
+ // Sitting: down to the floor and round one flank, stopping by the hind foot; only the tip stirs.
+ float seat=sit*(1-wrap),bow=f*2.25f,ring=13.5f+2.6f*S(f*2.6f)+1.6f*f*f*S(t*2.1);
+ tailX+=(hips*(1-f)-ring*S(bow)-tailX)*seat;tailY+=(-4.5f-ring*C(bow)*.92f-tailY)*seat;
+ tailZ+=(3.1f+(rump-8.5f)*(float)Math.Pow(1-f,5)+1.5f*f*f*(1+S(t*2.1+1))-tailZ)*seat;
+ float angle=wrap*f*3.9f;
+ ball(tailX*(1-wrap)-16*S(angle),tailY*(1-wrap)-16*wrap*C(angle),tailZ+(5+9*tuck-tailZ)*wrap,2.85f-1.65f*f*(1-wrap),Tail(f));}
+ part=2;double yawBody=yaw,rollBody=roll;
+ head+=headDip;
+ if(Math.Abs(headTurn)+Math.Abs(headTilt)>.002f){
+ // Express the same head centre in axes turned by headTurn and tilted by headTilt.
+ float cr=C(roll),sr=S(roll),ax=hx*cr-(head-17)*sr,up=hx*sr+(head-17)*cr,bx=ax*C(headTurn)-front*S(headTurn);
+ front=ax*S(headTurn)+front*C(headTurn);roll+=headTilt;cr=C(roll);sr=S(roll);
+ hx=bx*cr+up*sr;head=17-bx*sr+up*cr;yaw+=headTurn;}
+ sleeping=nap||fall>.5||purring||wash>.45;
+ if(lick>.05f)oval3(hx+1,front+10,head-5-lick,1.8f,1+lick*2,1.2f,0xff8493);
+ oval3(hx,front,head,12.7f,11.8f,10.6f,-1);
+ for(int a=-1;a<=1;a+=2)for(int i=0;i<=16;i++){
+ float f=i/16f;
+ oval3(hx+a*(7.2f+.25f*f),front-1-5*flinch*f,head+5+(11-8*tuck-2*flinch)*f,5.45f-3.85f*f,5-3.7f*f,3-1.4f*f,Ear(a));}
+ yaw=yawBody;roll=rollBody;
+ part=0;Smooth();Edges();}
  DrawKeyboard();
  var bits=frame.LockBits(new Rectangle(0,0,N,N),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
  int* dst=(int*)bits.Scan0;
+ Sketch();
  for(int j=0;j<N;j++)for(int i=0;i<N;i++){
+ if(Empty(j,ref i,dst))continue;
  int k=2*j*W+i*2;
  int r=0,g=0,b=0,n=0;
  for(int l=0;l<4;l++){
  int m=k+(l&1)+(l>>1)*W,c=pixels[m];
- if(c==0 && m>W*6 && m<W*(W-6) && (pixels[m-6]!=0||pixels[m+6]!=0||pixels[m-W*6]!=0||pixels[m+W*6]!=0||pixels[m-4-W*4]!=0||pixels[m+4-W*4]!=0||pixels[m-4+W*4]!=0||pixels[m+4+W*4]!=0))c=-16777216|0xffffff;
+ if(c==0 && m>W*6 && m<W*(W-6) && (pixels[m-6]!=0||pixels[m+6]!=0||pixels[m-W*6]!=0||pixels[m+W*6]!=0||pixels[m-4-W*4]!=0||pixels[m+4-W*4]!=0||pixels[m-4+W*4]!=0||pixels[m+4+W*4]!=0))c=-16777216|(model>0?0xffffff:rim);
  if(c!=0){n++;r+=c>>16&255;g+=c>>8&255;b+=c&255;}}
  if(n==0){float X=(i-Mid)/zoom,Y=(j-Mid)/zoom-20;float v=Math.Max(0,1-X*X/390-Y*Y/65);dst[j*N+i]=(int)(46*Math.Max(0,Math.Min(1,(v-.30f-lift*.006f)*9*zoom))/(1+Math.Max(0,lift)*.05f))<<24;continue;} dst[j*N+i]=(n*255/4)<<24|(r/4)<<16|(g/4)<<8|b/4;
  }
- frame.UnlockBits(bits);Symbols(nap);Water();Cuddle();Speak(frameTime);
+ frame.UnlockBits(bits);Symbols(nap);if(model==0)Impact();else{Water();Cuddle();}Speak(frameTime);
  }
  double screenX,screenY;double frameTime=.016;
-
- // Accumulate approach in screen coordinates, excluding motion of the character itself.
+ float tapX,tapY; // where the paw is, for tests
+ void Impact(){
+ double elapsed=t-impactAt;
+ if(elapsed<0||elapsed>.26||dragging)return;
+ float v=(float)(elapsed/.26),r=zoom*(3+11*(1-(1-v)*(1-v))),cx=(float)(Mid+down.X-screenX),cy=(float)(Mid+down.Y-screenY);
+ using(Graphics g=Graphics.FromImage(frame)){
+ g.SmoothingMode=SmoothingMode.AntiAlias;
+ using(var edge=new Pen(Color.FromArgb((int)(135*(1-v)),50,38,24),2.8f))
+ using(var ring=new Pen(Color.FromArgb((int)(250*(1-v)),255,233,165),1.6f)){
+ for(int j=0;j<2;j++){g.DrawArc(edge,cx-r,cy-r*.38f,2*r,.76f*r,8+j*180,161);g.DrawArc(ring,cx-r,cy-r*.38f,2*r,.76f*r,8+j*180,161);}
+ for(int j=0;j<7;j++){float a=j*.8976f;
+ float X=cx+r*1.16f*C(a),Y=cy+r*.44f*S(a)-8*S(v*Math.PI);
+ g.DrawLine(ring,X,Y,X+3*C(a),Y-2);}}}}
+ // Accumulate approach in screen coordinates, excluding motion of the cat itself.
  double approach,approachStart,lastIn=-10,scareStart=-10,retreatLeft;
  bool wary,backStep;
  Channel recoilBody,recoilHead;
@@ -1278,10 +1648,70 @@ unsafe void Render(){
  x-=fx*step;y-=fy*step;retreatLeft-=step;backStep=step>.001;
  }
  }
+ // ---- Bunting. Come slowly near the cat, from any side: it walks up nose first, rubs cheek and ear on the pointer,
+ // then drags its whole flank along it, turns round and does the other side, purring.
+ double rubAt=-10,rubStart,rubDone=-10,rubSeen=-10,rubX,rubY,rubFromX,rubFromY,rubYaw0,rubWalk;
+ float rubIn,headTurn,headTilt,headDip,rubLean;int rubPass,rubDir=1;
+ Channel turnC2,tiltC2,dipC2,leanC2;
+ bool Rubbing{get{return rubAt>0;}}
+ // time, lateral, forward, height of the spot touching the pointer; head turn, tilt, dip; body lean.
+ static readonly float[,] RubKeys={
+ {0,0,28.6f,27,0,0,-1.5f,0},{.22f,0,27.2f,29,0,.08f,-1,0},{.55f,8.6f,24.2f,29,.40f,.30f,-1.5f,.02f},{.85f,11.2f,18,33,.05f,.46f,-3,.04f},
+ {1.12f,6,26,28,.36f,.12f,1,.02f},{1.45f,10.8f,19.5f,34,.02f,.48f,-2.5f,.05f},{1.80f,10.4f,12.5f,34,-.30f,.34f,.5f,.08f},
+ {2.15f,9.6f,5,23,-.30f,.10f,1.5f,.11f},{2.60f,9.2f,-4,20,-.12f,0,1,.11f},{3.00f,8,-12,21,0,0,0,.07f},{3.30f,3.5f,-17,24,0,0,0,0}};
+ const double RubPassTime=3.30;
+ static float RubKey(double s,int c){
+ int n=RubKeys.GetLength(0),i=0;while(i<n-2&&s>RubKeys[i+1,0])i++;
+ float a=RubKeys[i,0],b=RubKeys[i+1,0],h=b-a,u=(float)Math.Max(0,Math.Min(1,(s-a)/h)),p=RubKeys[i,c],q=RubKeys[i+1,c];
+ float m0=i>0?(q-RubKeys[i-1,c])/(b-RubKeys[i-1,0])*h:0,m1=i<n-2?(RubKeys[i+2,c]-p)/(RubKeys[i+2,0]-a)*h:0;
+ float u2=u*u,u3=u2*u;
+ return (2*u3-3*u2+1)*p+(u3-2*u2+u)*m0+(3*u2-2*u3)*q+(u3-u2)*m1;}
+ // Where the cat must stand for that spot to be under the pointer.
+ void RubSpot(double s,double facing,out double ox,out double oy){
+ double keep=yaw;yaw=facing;V w=World(-rubDir*RubKey(s,1),RubKey(s,2),RubKey(s,3));yaw=keep;
+ ox=-zoom*w.x;oy=-zoom*(w.y*ca-(w.z-lift)*sa+19);}
+ void RubLeg(double wait){
+ rubStart=t;rubFromX=x-rubX;rubFromY=y-rubY;rubYaw0=yaw;double ox,oy;RubSpot(0,rubDir*1.32,out ox,out oy);
+ double way=Math.Sqrt((ox-rubFromX)*(ox-rubFromX)+(oy-rubFromY)*(oy-rubFromY)/(ca*ca))/zoom,swing=Math.Abs(Ang(rubDir*1.32-yaw));
+ rubWalk=Math.Max(wait,Math.Max(.2+way/145,swing/5.5));}
+ void StopRub(){rubAt=-10;rubDone=t;rubIn=0;idle=t;}
+ void Rub(Point p,double mx,double my,double range,bool free,double dt){
+ double motion=Math.Sqrt(mx*mx+my*my);
+ if(!Rubbing){
+ double inward=Math.Sqrt((p.X-mx-x)*(p.X-mx-x)+(p.Y-my-y)*(p.Y-my-y))-range;
+ if(motion>0){if(inward>.2*motion)rubIn+=(float)(inward/zoom);else if(inward<0)rubIn=Math.Max(0,rubIn+2*(float)(inward/zoom));rubSeen=t;}
+ // Once invited it finishes washing, a little faster, and then comes.
+ bool invited=rubIn>9&&wash>.3f;if(invited&&rest>.8)rest+=2*dt;
+ if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>110*zoom)rubIn=0;
+ if(rubIn>9&&wash<.12f){
+ rubIn=0;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;rest=0;makeRoom=false;mode=0;pace=new Channel();
+ double dx=p.X-x;rubDir=Math.Abs(dx)>9*zoom?Math.Sign(dx):S(yaw)>=0?1:-1;RubLeg(.30);}
+ }else{
+ double follow=1-Math.Exp(-dt*13);rubX+=(p.X-rubX)*follow;rubY+=(p.Y-rubY)*follow;
+ if(!free||mouseSpeed>620||Math.Sqrt((p.X-rubX)*(p.X-rubX)+(p.Y-rubY)*(p.Y-rubY))>42*zoom)StopRub();}
+ float h=0,q=0,d=0,l=0;
+ if(Rubbing){
+ double a=t-rubStart,s=a-rubWalk,goal=rubDir*1.32,ox,oy;
+ if(s>=RubPassTime){
+ if(++rubPass>=2)StopRub();
+ else{rubDir=-rubDir;RubLeg(.75);a=0;s=-rubWalk;goal=rubDir*1.32;}}
+ if(Rubbing){
+ double wasX=x,wasY=y,wasYaw=yaw,near=Ease(a/rubWalk);
+ yaw=rubYaw0+Ang(goal-rubYaw0)*Ease(a/(rubWalk*.92));
+ RubSpot(Math.Max(0,s),goal,out ox,out oy);
+ x=rubX+rubFromX+(ox-rubFromX)*near;y=rubY+rubFromY+(oy-rubFromY)*near;
+ double fwd=(x-wasX)*S(yaw)+(y-wasY)/ca*C(yaw);backStep=fwd<-.05*zoom;
+ rubStep=Math.Abs(Ang(yaw-wasYaw))*9;
+ float side2=-rubDir;double k=Math.Max(0,s);
+ if(s>-.15){h=side2*RubKey(k,4);q=-side2*RubKey(k,5);d=RubKey(k,6);l=-side2*RubKey(k,7);}
+ if(s>.15)purrEnd=t+(rubPass==1&&s>RubPassTime-.3?1.1:.2);}}
+ headTurn=turnC2.To(h,17,dt);headTilt=tiltC2.To(q,17,dt);headDip=dipC2.To(d,17,dt);rubLean=leanC2.To(l,12,dt);}
+ double rubStep;
  // ---- Movement. mode 0 stands and looks, 1 walks softly after a slow pointer, 2 runs.
+ const double Leash=62;
  int mode;
- bool turning,settling,makeRoom,ripStarted;
- double pointerV,rest,settleAt,settleV,pendingAt=-10,portalAt=-10,burstAt=-10,restYaw=.48;
+ bool turning,makeRoom,ripStarted;
+ double pointerV,rest,impactAt=-10,pendingAt=-10,portalAt=-10,burstAt=-10,restYaw=.48;
  int burst,side=1,pendingAction;
  float lookUp,lookSide;Channel lookUpC,lookSideC;
  float pivot,claw,hop,hopPitch;
@@ -1293,10 +1723,12 @@ unsafe void Render(){
  const double RipIn=1.0,RipOut=.95;
  double PortalAge{get{return (t-portalAt)*1.7;}}
  bool InPortal{get{return PortalAge<RipIn+RipOut;}}
- new double Margin(double dx,double dy){return Math.Min(108,76*zoom);}
+ // Below the pointer the cat, seen from the front, rises towards it: Step adds a little distance there.
+ // How far it stays from the pointer: enough to see what is being clicked, near enough for the effects to fit in the window.
+ new double Margin(double dx,double dy){return model>0?Math.Min(Mid-42,112*zoom):Math.Max(46,72*Math.Sqrt(dx*dx+dy*dy)/Math.Max(1,Math.Sqrt(dx*dx+dy*dy/(ca*ca))))*zoom;}
  double Follow(double dt,double gap,bool hold){
  if(hold){mode=0;pace=new Channel();return 0;}
- double fast=330*zoom,first=46*zoom;
+ double fast=330*zoom,first=(model>0?46:Leash)*zoom;
  if(mode==0){
  if(gap>150*zoom||gap>first&&pointerV>fast)mode=2;
  else if(gap>20*zoom&&pointerV<fast)mode=1;}
@@ -1310,7 +1742,8 @@ unsafe void Render(){
  if(rest<=0)return false;
  if(now){rest=0;return false;}
  if(leave){if(rest>.8&&rest<3.95)rest+=3*dt;else rest=0;}
- else rest+=dt;
+ else if(model>0||rest>.8||t-stamp>2.2)rest+=dt; // after a tap it waits, attentive, before washing
+ else rest=Math.Min(.8,rest+dt);
  return rest>0;}
  // ---- Text. With the text bar under the pointer the character keeps off the line: it waits above it, or below where there is no room.
  // While text is being selected it leaves the whole selection free, and clicks belong to the text: no paw, no effect, no carrying.
@@ -1323,7 +1756,7 @@ unsafe void Render(){
  bool text=t-textAt<.2,fresh=pressed!=0||(k&~keysBefore)!=0;keysBefore=k;
  if(fresh&&!dragging){
  textPress=text&&!InPortal&&!parked;textEnd=-10;
- if(textPress){selA=selB=p;crash=-5;cuddleEnd=t;pendingAt=-10;balled=makeRoom=settling=false;FinishRoll();}}
+ if(textPress){selA=selB=p;crash=-5;purrEnd=t;pendingAt=-10;balled=makeRoom=false;FinishRoll();}}
  if(textPress){selB=p;if(k==0&&!fresh){textPress=false;textEnd=t;}}
  else if(textEnd>0){
  // The selection stays readable until the pointer goes on to something else.
@@ -1350,14 +1783,75 @@ unsafe void Render(){
  bool InTheWay{get{return shy&&(textSide<0?y>spotY+6*zoom:y<spotY-6*zoom);}}
  void Act(Point p){
  if(parked||shy)return;
- down=p;settling=false;
+ if(model==0){Paw(p);return;}
+ down=p;
  double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
- if(range>125*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
+ if(range>150*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
  pendingAt=-10;stamp=t;rest=0;makeRoom=true;}
+ // The cat always touches the pointer. Close by it only stretches a front paw (left click, paw on the left of the screen);
+ // further away it leaps and lands with the paw on it.
+ const double Crouch=.13;const float Arm=18.6f,MaxLean=12;
+ double jumpAt=-10,flyTime=.3,contactAt=-10,fromX,fromY,toX,toY,toYaw,stepFrom=-10;
+ float reachOut;
+ bool Jumping{get{return t-jumpAt<Crouch+flyTime+.24;}}
+ bool Swatting{get{return model==0&&t<swatUntil+.16;}}
+ // Where, along the line of sight through the pointer, a paw is closest to its shoulder.
+ float Nearest(float sx,float sy,float sz,double bodyX,double bodyY,double facing,out V best){
+ double ox=(down.X-bodyX)/zoom,oy=(down.Y-bodyY)/zoom,c=Math.Cos(facing),n=Math.Sin(facing);
+ float least=1e9f;best=new V();
+ for(float z=4;z<=40;z+=.5f){
+ double wy=(oy-19+z*sa)/ca;
+ float a=(float)(ox*c-wy*n),b=(float)(ox*n+wy*c);
+ float d=(float)Math.Sqrt((a-sx)*(a-sx)+(b-sy)*(b-sy)+(z-sz)*(z-sz)),cost=d+1.5f*Math.Max(0,sy+5-b);
+ if(cost<least){least=cost;best=new V(a,b,z);}}
+ return least;}
+ // How far the chest must lean out for the paw to arrive; more than MaxLean means it cannot.
+ float Need(double bodyX,double bodyY,double facing,float seat){
+ float need=0;V v;
+ for(int k=-1;k<=1;k+=2){
+ bool uses=k>0?(mirrored?pawRight:pawLeft):(mirrored?pawLeft:pawRight);
+ if(!uses)continue;
+ float l=0;for(;l<=MaxLean+30;l+=1)if(Nearest(4.8f*k,11.4f-5.6f*seat+l,19.6f+6.3f*seat,bodyX,bodyY,facing,out v)<=Arm)break;
+ need=Math.Max(need,l);}
+ return need;}
+ void Paw(Point p){
+ if(Jumping)return;
+ double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
+ makeRoom=false;
+ if(range>230*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;down=p;return;}
+ pendingAt=-10;stamp=t;down=p;mode=0;pace=new Channel();
+ pawLeft=action!=0;pawRight=action!=1;mirrored=C(yaw)>0;
+ fromX=toX=x;fromY=toY=y;toYaw=yaw;stepFrom=t;jumpAt=-10;contactAt=t+.15;
+ if(rest>0&&sit>.6f&&doze<.3f&&Need(x,y,yaw,1)<=MaxLean)rest=.7;
+ else{
+ if(sit>.3f||doze>.3f)contactAt+=.10;
+ rest=0;
+ double ux=range>1?dx/range:0,uy=range>1?dy/range:0,go=Math.Max(0,range-Margin(dx,dy));
+ if(range>12*zoom)toYaw=Math.Atan2(dx,dy/ca);
+ mirrored=Math.Cos(toYaw)>0;
+ for(int i=0;i<40;i++,go+=zoom){toX=x+ux*go;toY=y+uy*go;if(Need(toX,toY,toYaw,0)<=MaxLean-2||go>=range)break;}
+ if(go>23*zoom){
+ jumpAt=t;flyTime=.23+Math.Min(.27,go/zoom/800);contactAt=t+Crouch+flyTime+.05;}}
+ swatUntil=contactAt+.07;impactAt=contactAt;
+ if(rest<=0)makeRoom=true;} // having touched it, it steps back
+ // Lift, tap, stay down as long as the button is held, come back.
+ double swatUntil=-10;bool pawLeft,pawRight,mirrored;
+ Channel upLeft,upRight,reachC;
+ void Swat(int k,double dt){
+ if(model>0||dragging||InPortal)swatUntil=Math.Min(swatUntil,t-.2);
+ if(k!=0&&t>=swatUntil&&t-swatUntil<.09)swatUntil=t;
+ double a=t-contactAt+.15,b=t-swatUntil;
+ bool on=model==0&&b<.4;
+ double reach=on?(.7*Ease(a/.09)+.3*Ease((a-.08)/.07))*(1-Ease(b/.20)):0;
+ double up=on?8*Ease(a/.08)*(1-Ease((a-.09)/.06))+4*S(Math.PI*Math.Max(0,Math.Min(1,b/.20))):0;
+ bool l=mirrored?pawRight:pawLeft,q=mirrored?pawLeft:pawRight;
+ left.To(l?reach:0,95,dt);right.To(q?reach:0,95,dt);
+ upLeft.To(l?up:0,95,dt);upRight.To(q?up:0,95,dt);
+ reachOut=reachC.To(on&&reach>0?Math.Min(MaxLean,Need(x,y,yaw,sit*(1-doze)))*Math.Min(1,reach*1.15):0,60,dt);}
  void StartPortal(Point p){
  portalAt=t;side=S(yaw)>=0?1:-1;
  if(x+100*zoom>desk.Right)side=-1;else if(x-100*zoom<desk.Left)side=1;
- stamp=crash=cuddleEnd=waitUntil=pendingAt=-10;rest=0;settling=makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
+ stamp=crash=purrEnd=waitUntil=impactAt=pendingAt=jumpAt=swatUntil=-10;rest=0;rubAt=-10;makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
  // Short scripted moves write the pose directly; the pointer cannot interrupt them.
  void Choreography(double dt){
  claw=hop=hopPitch=0;
@@ -1379,6 +1873,19 @@ unsafe void Render(){
  hop=(float)(96*u*(1-u));hopPitch=.38f*C(Math.PI*u)*(1-Ease((a-.58)/.1));
  }
  gait=0;oldX=x;oldY=y;return;}
+ if(model==0&&Jumping){
+ double a=t-jumpAt,u=Math.Max(0,Math.Min(1,(a-Crouch)/flyTime)),after=a-Crouch-flyTime;
+ yaw+=Ang(toYaw-yaw)*(1-Math.Exp(-dt*24));
+ double way=Math.Sqrt((toX-fromX)*(toX-fromX)+(toY-fromY)*(toY-fromY))/zoom;
+ x=fromX+(toX-fromX)*u;y=fromY+(toY-fromY)*u;
+ coil=.9f*Ease(a/.10)*(1-Ease((a-Crouch+.02)/.09));
+ push=S(Math.PI*Math.Min(1,u*2.2));
+ stretch=.72f*S(Math.PI*Math.Pow(u,.8));flight=.35f*S(Math.PI*u);
+ land=.55f*Ease((u-.86)/.14)*(1-Ease((after-.02)/.16));
+ hop=(float)((9+Math.Min(20,way*.12))*4*u*(1-u));
+ hopPitch=.40f*C(Math.PI*u)*Ease(u*7)*(1-Ease((u-.8)/.2));
+ bound=Math.Max(coil/.9f,Math.Max(u>0&&u<1?1:0,land));
+ gait=0;oldX=x;oldY=y;}
  }
  // Whole-body attitude, needed both to draw and to hang the character from the pointer.
  void Stance(){
@@ -1386,15 +1893,15 @@ unsafe void Render(){
  tuck=Math.Max(Ease(mag/.20)*Ease(Math.Abs(spinGoal-spin)/.2),ballC.value);
  double pitch=-Math.Sign(spin)*Math.PI*2*Ease((mag%1-.085)/.83)+hopPitch+swayP*stand;
  pc=C(pitch);ps=S(pitch);
- roll=fall*1.52+(age<.55?.29*S(age*29)*(1-fall)*Ease(age/.12)*(1-Ease((age-.39)/.16)):0)+swayR*stand;
- lift=-(17-BallR)*tuck-fall*5+flight*9+hop;}
+ roll=fall*1.52+(age<.55?.29*S(age*29)*(1-fall)*Ease(age/.12)*(1-Ease((age-.39)/.16)):0)+swayR*stand+rubLean;
+ lift=-(model>0?17-BallR:.6f)*tuck-fall*5+flight*9+hop;}
  // While it is carried the body trails behind the movement and swings back like a pendulum.
  void Sway(double mx,double my,double dt){
  double ease=1-Math.Exp(-dt*11);
  dragVX+=((dragging?mx/Math.Max(.004,dt)/zoom:0)-dragVX)*ease;
  dragVY+=((dragging?my/Math.Max(.004,dt)/zoom/ca*.55:0)-dragVY)*ease;
  double si=S(yaw),co=C(yaw),ahead=dragVX*si+dragVY*co,across=dragVX*co-dragVY*si;
- double goalP=-(model>2?.38:.85)*Math.Tanh(ahead/620),goalR=-(model>2?.36:.75)*Math.Tanh(across/620);
+ double goalP=-(model>2?.38:model==0?.13:.85)*Math.Tanh(ahead/620),goalR=-(model>2?.36:model==0?.09:.75)*Math.Tanh(across/620);
  int n=1+(int)(dt/.008);double h=dt/n;
  for(int i=0;i<n;i++){
  swayPV+=(95*(goalP-swayP)-6.2*swayPV)*h;swayP+=swayPV*h;
@@ -1417,28 +1924,26 @@ unsafe void Render(){
  Point dest=parked?corner:shy?new Point((int)spotX,(int)spotY):p;
  double dx=dest.X-x,dy=(dest.Y-y)/ca,range=Math.Sqrt(dx*dx+dy*dy*ca*ca);
  double delta=Ang(Math.Atan2(dx,dy)-yaw);
- bool scripted=InPortal,frozen=t-crash<2.55||busy||cuddled;
- double margin=parked||shy?0:Margin(dx,dy*ca),gap=Math.Max(0,range-margin);
- if(t-pendingAt<1.2&&!shy&&gap<20*zoom&&!scripted&&!parked){action=pendingAction;Act(p);}
- Approach(mx,my,dx,dy*ca,dt,shy||scripted||settling||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
+ rubStep=0;Rub(p,mx,my,range,model==0&&!shy&&!parked&&!InPortal&&!Jumping&&!Swatting&&!dragging&&!busy&&k==0&&!Rolled&&t-crash>2.55&&t-stamp>.6&&doze<.4f&&mode<2&&!running,dt);
+ bool scripted=InPortal||Jumping||Rubbing,frozen=t-crash<2.55||busy||purring;
+ double margin=parked||shy?0:Margin(dx,dy*ca)+(model==0?zoom*Math.Max(16*dy,-34*dy)*ca/Math.Max(1,range):0),gap=Math.Max(0,range-margin);
+ if(t-pendingAt<1.2&&!shy&&(model>0?gap<20*zoom:range<205*zoom)&&!scripted&&!parked){action=pendingAction;Act(model>0?p:down);scripted=scripted||Jumping;}
+ Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
  if(wary)frozen=true;
  // Rest: sit, wash, sleep.
- bool acting=InTheWay||(k!=0||t-stamp<.6)||dragging||FxActive||scripted||Rolled||frozen;
+ bool acting=InTheWay||(model>0||rest<=0)&&(k!=0||t-stamp<.6||Swatting)||dragging||FxActive||scripted||Rolled||frozen;
  if(parked){
  if(t-lastKey<2.4||InPortal)rest=0;
  else if(rest<=0){if(AtDesk)rest=.0001;}
  else rest+=dt;
  }else{
  RestClock(dt,gap>20*zoom,acting);
- if(settling&&(acting||gap>42*zoom||mode>0))settling=false;
- if(!settling&&rest<=0&&!acting&&!makeRoom&&mode==0&&t-idle>.7&&t-stamp>1.2&&sit<.05f&&doze<.05f){
- if(shy){side=x>p.X?1:-1;restYaw=-.62*side;rest=.0001;}
- else{
- settling=true;settleAt=t;settleV=0;
- Rectangle s=Screen.FromPoint(p).Bounds;
- side=p.X+margin+48*zoom>s.Right?-1:1;}}}
+ // It sits down where it stopped, and only turns to show its face.
+ if(rest<=0&&!acting&&!makeRoom&&mode==0&&t-idle>.7&&t-stamp>1.2&&sit<.05f&&doze<.05f){
+ side=Math.Abs(x-p.X)>12*zoom?x>p.X?1:-1:S(yaw)>0?-1:1;
+ restYaw=(model>0?-.62:-1.1)*side;rest=.0001;}}
  bool low=sit>.14f||doze>.14f||typing>.1f;
- bool hold=balled||frozen||dragging||scripted||settling||parked||low;
+ bool hold=balled||frozen||dragging||scripted||parked||low||Swatting;
  if(InTheWay&&gap>12*zoom&&!hold)mode=2;
  double step=Follow(dt,gap,hold);
  double aim=dist0(dx,dy)>5&&!frozen&&!dragging&&!scripted&&!parked&&!Rolled&&rest<=0?Ang((shy&&gap>7*zoom?Math.Atan2(dest.X-x,(dest.Y-y)/ca):Facing(p.X-x,(p.Y-y)/ca))-yaw):0,limit=mode==2?18:mode==1?10:6;
@@ -1446,27 +1951,19 @@ unsafe void Render(){
  // Turn first, then go: no sideways sliding.
  double facing=Math.Max(.12,Math.Cos(delta)),ratio=step*facing/range;
  x+=dx*ratio;y+=dy*ca*ratio;}
- else if(settling){
- double ox=x-p.X,oy=y-p.Y,R=Math.Max(8,Math.Sqrt(ox*ox+oy*oy)),goal=Margin(1,0);
- double th=Math.Atan2(oy,ox),left=Ang((side>0?0:Math.PI)-th);
- double way=Math.Abs(left)*R+Math.Abs(goal-R);
- if(way<5||t-settleAt>4.5){
- restYaw=-.62*side;aim=Ang(restYaw-yaw);
- if(Math.Abs(aim)<.13||t-settleAt>5.5){settling=false;rest=.0001;}
- }else{
- settleV+=(Math.Min(235*zoom,45*zoom+way*5.5)-settleV)*(1-Math.Exp(-dt*10));
- double q=settleV*dt/way,nt=th+left*q,nr=R+(goal-R)*Math.Min(1,q*1.6);
- double sx=p.X+nr*Math.Cos(nt)-x,sy=p.Y+nr*Math.Sin(nt)-y;
- aim=Ang(Math.Atan2(sx,sy/ca)-yaw);limit=10;
- double f=Math.Max(.08,Math.Cos(aim));x+=sx*f;y+=sy*f;}}
  else if(makeRoom&&!hold&&k==0){
  double d=Math.Max(0,margin-range);
  if(d<1.5||mode>0)makeRoom=false;
  else{
- double go=Math.Min(d,(FxActive?300:150)*zoom*dt),ux=range>3?-dx/range:-S(yaw),uy=range>3?-dy*ca/range:-C(yaw)*ca;
+ double go=Math.Min(d,(model>0&&FxActive?300:150)*zoom*dt),ux=range>3?-dx/range:-S(yaw),uy=range>3?-dy*ca/range:-C(yaw)*ca;
  x+=ux*go;y+=uy*go;backStep=true;}}
- else if(makeRoom&&FxActive&&range<margin&&range>1){
+ else if(makeRoom&&model>0&&FxActive&&range<margin&&range>1){
  double go=Math.Min(margin-range,300*zoom*dt);x-=dx/range*go;y-=dy*ca/range*go;backStep=true;}
+ // A short step in, while the paw is already rising.
+ if(Swatting&&!Jumping&&jumpAt<stamp&&rest<=0&&!dragging){
+ double u0=Ease((t-dt-stepFrom)/(contactAt-stepFrom)),u1=Ease((t-stepFrom)/(contactAt-stepFrom));
+ if(u0<1&&u1>u0){double q=(u1-u0)/(1-u0);x+=(toX-x)*q;y+=(toY-y)*q;}
+ if(t<contactAt+.02)yaw+=Ang(toYaw-yaw)*(1-Math.Exp(-dt*26));aim=0;}
  if(balled&&spin==0&&!parked){aim=Ang(.45*(S(yaw)<0?-1:1)-yaw);limit=5;}
  // Waiting, it turns to show its face.
  if(busyFor>.3){aim=Ang(.4*(S(yaw)<0?-1:1)-yaw);limit=6;}
@@ -1475,7 +1972,8 @@ unsafe void Render(){
  if(dragging){
  double v=Math.Sqrt(dragVX*dragVX+dragVY*dragVY);
  aim=v>45?Ang(Math.Atan2(dragVX,dragVY)-yaw):0;limit=1.5+Math.Min(6,v/70);}
- if(!turning&&Math.Abs(aim)>(mode>0||settling||dragging?.05:.42))turning=true;
+ if(Swatting)aim=0;
+ if(!turning&&Math.Abs(aim)>(mode>0||dragging?.05:.42))turning=true;
  else if(turning&&Math.Abs(aim)<.035)turning=false;
  double rate=turnRate.To(turning?Math.Max(-limit,Math.Min(limit,aim*9)):0,24,dt)*(1-doze)*(spin==0&&!wary&&!scripted?1:0);
  yaw+=rate*dt;
@@ -1486,22 +1984,26 @@ unsafe void Render(){
  if(!parked&&!scripted&&!SystemInformation.VirtualScreen.Contains((int)x,(int)y)){x=p.X;y=p.Y;}
  if(Screen.AllScreens.Length==1&&!dragging&&!scripted){
  x=Math.Max(r.Left+24*zoom,Math.Min(r.Right-24*zoom,x));
- y=Math.Max(r.Top+42*zoom,Math.Min(r.Bottom-26*zoom,y));}
- double moved=Math.Sqrt((x-oldX)*(x-oldX)+(y-oldY)*(y-oldY)/(ca*ca))/zoom;
- if(dragging)moved=0;
+ y=Math.Max(r.Top+(model>0?42:26)*zoom,Math.Min(r.Bottom-26*zoom,y));}
+ double moved=Math.Sqrt((x-oldX)*(x-oldX)+(y-oldY)*(y-oldY)/(ca*ca))/zoom+rubStep;
+ // Led by the front paws the cat walks along on its hind legs, one step for the ground really covered; the others hang.
+ bool led=dragging&&model==0;
+ if(dragging)moved=led?Math.Sqrt(mx*mx+my*my/(ca*ca))/zoom:0;
  speed=moved/Math.Max(.001,dt);
  turn=steer.To(Math.Max(-1,Math.Min(1,aim)),13,dt);
  // Slow means small steps, not long ones in slow motion.
  double amount=speed<1.5?0:.24+.76*Math.Min(1,speed/110);
+ if(led)amount=speed<1.5?0:.35+.65*Math.Min(1,speed/85);
  gait=stride.To(amount,17,dt);
  pivot=pivotC.To(dragging||mode==2?0:Math.Min(1,Math.Abs(rate)/2.4)*(1-Math.Min(1,amount*1.4)),16,dt);
  phase+=(backStep?-1:1)*Math.Min((model>6?46:33)*dt,moved*Math.PI/(model>6?10.4:15)/Math.Max(.3,amount))*(1-bound)+Math.Abs(rate)*dt*4.7*pivot;
  Choreography(dt);
+ Swat(k,dt);
  // Mudkip and Litten follow the pointer with their head: up, down and to the sides.
- bool watch=!parked&&!scripted&&!dragging&&!frozen&&!Rolled&&doze<.1f&&wash<.2f;
+ bool watch=model>0&&!parked&&!scripted&&!dragging&&!frozen&&!Rolled&&doze<.1f&&wash<.2f;
  double hx2=p.X-x,hy2=(y-13*zoom)-p.Y;
- lookUp=lookUpC.To(watch?Math.Max(-.38,Math.Min(.85,.8*Math.Atan2(hy2,Math.Abs(hx2)*.6+34*zoom))):busyFor>0?.16+.05*S(t*3.1):0,9,dt);
- lookSide=lookSideC.To(watch&&range>12*zoom?Math.Max(-.75,Math.Min(.75,.85*Ang(Facing(p.X-x,(p.Y-y)/ca)-yaw))):busyFor>0?.20*S(t*2.3):0,9,dt);
+ lookUp=lookUpC.To(watch?Math.Max(-.38,Math.Min(.85,.8*Math.Atan2(hy2,Math.Abs(hx2)*.6+34*zoom))):model>0&&busyFor>0?.16+.05*S(t*3.1):0,9,dt);
+ lookSide=lookSideC.To(watch&&range>12*zoom?Math.Max(-.75,Math.Min(.75,.85*Ang(Facing(p.X-x,(p.Y-y)/ca)-yaw))):model>0&&busyFor>0?.20*S(t*2.3):0,9,dt);
  Sway(mx,my,dt);Stance();
  if(dragging&&model<3){
  double follow=(1-Math.Exp(-dt*145))*stand;
@@ -1521,7 +2023,7 @@ unsafe void Render(){
  double lookSign=1;
  double Facing(double dx,double dy){
  double to=Math.Atan2(dx,dy);
- if(mode>0)return to;
+ if(model==0||mode>0)return to;
  if(Math.Abs(dx)>22*zoom)lookSign=Math.Sign(dx);
  return Math.Abs(to)>1.45?1.45*(Math.Abs(to)>1.6?lookSign:Math.Sign(to)):to;}
  static double dist0(double a,double b){return Math.Sqrt(a*a+b*b);}
@@ -1640,19 +2142,35 @@ unsafe void Render(){
  barSeen=h;barWas=false;if(h==zero)return false;
  foreach(int id in new[]{32512,32514,32515,32516,32640,32641,32642,32643,32644,32645,32646,32648,32649,32650,32651})if(h==LoadCursor(zero,(IntPtr)id))return false;
  Info i;if(!GetIconInfo(h,out i))return false;
- try{using(var b=Image.FromHbitmap(i.mask))barWas=BarShape(b,i.color==zero,i.x,i.y);}
+ try{using(var b=Image.FromHbitmap(i.mask)){bool[,] on=i.color==zero?null:Solid(i.color);barWas=BarShape(on??Drawn(b,i.color==zero),i.x,i.y);}}
  catch(Exception){}
  finally{DeleteObject(i.mask);if(i.color!=zero)DeleteObject(i.color);}
  return barWas;}
- static bool BarShape(Bitmap b,bool twoPlanes,int hx,int hy){
- int w=b.Width,h=twoPlanes?b.Height/2:b.Height,l=w,r=-1,top=h,bottom=-1;var from=new int[h];var to=new int[h];
- for(int y=0;y<h;y++){from[y]=w;to[y]=-1;for(int x=0;x<w;x++){
- bool on=(b.GetPixel(x,y).ToArgb()&0xffffff)==0||twoPlanes&&(b.GetPixel(x,y+h).ToArgb()&0xffffff)!=0;
- if(on){from[y]=Math.Min(from[y],x);to[y]=x;l=Math.Min(l,x);r=Math.Max(r,x);top=Math.Min(top,y);bottom=y;}}}
+ // The points a pointer covers. Old pointers say it with their mask; coloured ones, such as those of Illustrator and of web pages, with their own transparency, and their mask may be blank.
+ static bool[,] Drawn(Bitmap b,bool twoPlanes){
+ int w=b.Width,h=twoPlanes?b.Height/2:b.Height;var on=new bool[w,h];
+ for(int y=0;y<h;y++)for(int x=0;x<w;x++)on[x,y]=(b.GetPixel(x,y).ToArgb()&0xffffff)==0||twoPlanes&&(b.GetPixel(x,y+h).ToArgb()&0xffffff)!=0;
+ return on;}
+ static bool[,] Solid(IntPtr color){
+ using(var b=Image.FromHbitmap(color)){
+ if(b.PixelFormat!=PixelFormat.Format32bppRgb)return null;
+ int w=b.Width,h=b.Height;var on=new bool[w,h];var row=new int[w];bool any=false;
+ var d=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
+ try{for(int y=0;y<h;y++){Marshal.Copy(new IntPtr(d.Scan0.ToInt64()+(long)y*d.Stride),row,0,w);for(int x=0;x<w;x++){int alpha=row[x]>>24&255;any|=alpha!=0;on[x,y]=alpha>127;}}}
+ finally{b.UnlockBits(d);}
+ return any?on:null;}}
+ static bool BarShape(bool[,] on,int hx,int hy){
+ int w=on.GetLength(0),h=on.GetLength(1),l=w,r=-1,top=h,bottom=-1;var from=new int[h];var to=new int[h];
+ for(int y=0;y<h;y++){from[y]=w;to[y]=-1;for(int x=0;x<w;x++)
+ if(on[x,y]){from[y]=Math.Min(from[y],x);to[y]=x;l=Math.Min(l,x);r=Math.Max(r,x);top=Math.Min(top,y);bottom=y;}}
  int tall=bottom-top+1,wide=r-l+1;
  if(tall<9||wide*1.5>tall||hx<l-1||hx>r+1||hy<top+tall*.2||hy>bottom-tall*.15)return false;
  int ends=0,edge=Math.Max(2,tall/7);
  for(int j=0;j<edge;j++)ends=Math.Max(ends,Math.Min(to[top+j]-from[top+j],to[bottom-j]-from[bottom-j])+1);
+ // As small as the one of VectorCraft, three points by eleven, it is a plain bar without a visible stem.
+ if(wide*3<=tall)return true;
+ // The stem runs thin down the middle, with at most a short stroke across it: bent arrows, crosses and hourglasses do not.
+ foreach(int y in new[]{top+tall/4,top+tall/2,bottom-tall/4})if(to[y]<0||Math.Abs(from[y]+to[y]-l-r)>Math.Max(2,wide*.25)||to[y]-from[y]+1>wide*(y==top+tall/2?.8:.65))return false;
  return ends>=wide*.7;}
  void Tick(object sender,EventArgs e){
  t=watch.Elapsed.TotalSeconds;double dt=Math.Min(.08,t-last);last=t;
@@ -1674,8 +2192,12 @@ unsafe void Render(){
  }
  protected override void OnShown(EventArgs e){
  base.OnShown(e);prev=Cursor.Position;oldX=x=prev.X-48;oldY=y=prev.Y;
+ motor=Purr();
  raw=RegisterRawInputDevices(new Device[]{new Device{page=1,usage=2,flags=256,target=Handle},new Device{page=1,usage=6,flags=256,target=Handle}},2,(uint)Marshal.SizeOf(typeof(Device)));
- menu=new ContextMenuStrip();Configure();AddStartOption();CharacterMenu();
+ menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
+ var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=true,CheckOnClick=true};
+ audio.CheckedChanged+=delegate{muted=!audio.Checked;if(muted)motor.Stop();};menu.Items.Add(audio);
+
  var dot=menu.Items.Add("Puntatore laser") as ToolStripMenuItem;
  dot.Checked=wantLaser=laser=Laser();
  dot.Click+=delegate{wantLaser=!wantLaser;if(laser){Restore();laser=false;}else if(!hidden&&wantLaser)laser=Laser();dot.Checked=wantLaser;};
@@ -1698,7 +2220,7 @@ unsafe void Render(){
  Application.EnableVisualStyles();
  var m=new PokeCursor{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,TopMost=true,Size=new Size(N,N),StartPosition=FormStartPosition.Manual,Location=new Point(-10000,-10000)};
  Process.Start(Application.ExecutablePath,"guard "+Process.GetCurrentProcess().Id);
- if(args.Length>0 && args[0]=="test"){m.timer.Tick+=delegate{if(m.t>1){System.IO.File.WriteAllText("test.txt","Raw="+m.raw+" Laser="+m.laser+" X="+m.x+" Y="+m.y);m.Close();}};}try{Application.Run(m);}finally{m.timer.Stop();m.tray.Dispose();if(m.laser)Restore();DeleteDC(m.dc);m.frame.Dispose();m.stage.Dispose();}
+ if(args.Length>0 && args[0]=="test"){m.timer.Tick+=delegate{if(m.t>1){System.IO.File.WriteAllText("test.txt","Raw="+m.raw+" Laser="+m.laser+" X="+m.x+" Y="+m.y);m.Close();}};}try{Application.Run(m);}finally{m.timer.Stop();if(m.motor!=null){m.motor.Stop();m.motor.Dispose();}m.tray.Dispose();if(m.laser)Restore();DeleteDC(m.dc);m.frame.Dispose();m.stage.Dispose();}
  }}
 }
 

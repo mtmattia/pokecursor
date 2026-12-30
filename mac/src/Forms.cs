@@ -1,5 +1,8 @@
 // Menu, timer and screens with the names PokeCursor already uses; the real work is in Mac.cs.
 using System;using System.Collections.Generic;using System.Drawing;using System.IO;
+namespace System.Media{public class SoundPlayer:IDisposable{
+ IntPtr snd;public SoundPlayer(MemoryStream m){if(Mac.On)snd=Mac.Sound(m.ToArray());}
+ public void PlayLooping(){if(snd!=IntPtr.Zero)Mac.Play(snd,true);}public void Stop(){if(snd!=IntPtr.Zero)Mac.Play(snd,false);}public void Dispose(){Stop();}}}
 namespace System.Windows.Forms{
  public enum ToolTipIcon{Warning}
  public class NotifyIcon:IDisposable{public void ShowBalloonTip(int ms,string title,string text,ToolTipIcon i){Mac.Log(text);}public void Dispose(){}}

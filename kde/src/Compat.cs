@@ -223,6 +223,27 @@ namespace System.Drawing {
  Cairo.cairo_set_fill_rule(c,0);Cairo.cairo_clip(c);}
  }
 }
+namespace System.Media {
+ // Un suono breve ripetuto senza pause: pacat (pacchetto libpulse, lo stesso di pactl) riceve i campioni finche' non viene chiuso.
+ class SoundPlayer:IDisposable {
+ readonly byte[] pcm;Process player;
+ public SoundPlayer(MemoryStream wav){byte[] all=wav.ToArray();pcm=new byte[all.Length-44];Array.Copy(all,44,pcm,0,pcm.Length);} // 44 = intestazione WAV
+ public void PlayLooping(){
+ Stop();
+ var info=new ProcessStartInfo("pacat"){RedirectStandardInput=true,UseShellExecute=false};
+ foreach(string a in new[]{"--playback","--raw","--format=s16le","--rate=22050","--channels=1","--latency-msec=100","--client-name=PokeCursor"})info.ArgumentList.Add(a);
+ Process p;
+ try{p=Process.Start(info);}catch(Exception e){throw new InvalidOperationException("pacat: "+e.Message,e);}
+ player=p;
+ new System.Threading.Thread(delegate(){
+ try{var to=p.StandardInput.BaseStream;for(;;)to.Write(pcm,0,pcm.Length);}catch(Exception){}}){IsBackground=true}.Start();}
+ public void Stop(){
+ var p=player;player=null;if(p==null)return;
+ try{p.Kill();}catch(Exception){}
+ p.Dispose();}
+ public void Dispose(){Stop();}
+ }
+}
 namespace System.Windows.Forms {
  enum FormBorderStyle{None}
  enum FormStartPosition{Manual}
@@ -318,6 +339,14 @@ namespace System.Windows.Forms {
  public ContextMenuStrip ContextMenuStrip{get{return Kde.Menu;}set{Kde.Menu=value;}}
  public bool Visible{get{return visible;}set{visible=value;if(value){Kde.SendMenu();Kde.Send("vassoio",Text);}}}
  public void ShowBalloonTip(int ms,string title,string text,ToolTipIcon icon){Kde.Send("avviso",title,text);}
+ public void Dispose(){}
+ }
+ class ColorDialog:IDisposable {
+ public bool FullOpen;public Color Color;
+ public DialogResult ShowDialog(){
+ int rgb;
+ if(!int.TryParse(Kde.Ask("colore",(Color.ToArgb()&0xffffff).ToString("x6")),NumberStyles.HexNumber,CultureInfo.InvariantCulture,out rgb))return DialogResult.Cancel;
+ Color=Color.FromArgb(-16777216|rgb);return DialogResult.OK;}
  public void Dispose(){}
  }
  static class MessageBox {

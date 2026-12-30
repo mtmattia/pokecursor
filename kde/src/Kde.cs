@@ -150,22 +150,4 @@ partial class PokeCursor {
  XFlush(display);return true;}
  void FreePlatform(){if(display!=zero){XCloseDisplay(display);display=zero;}}
  protected override void OnFrame(){PumpInput();}
- // Riquadro (nell'immagine finale) che contiene il personaggio con il suo bordo bianco: fuori resta solo l'ombra.
- int left=0,right=N,first=0,bottom=N,shadeX,shadeY;
- void Sketch(){
- int l=W,r=-1,top=W,low=-1;
- for(int y=0;y<W;y++){
- var row=new ReadOnlySpan<int>(pixels,y*W,W);int a=row.IndexOfAnyExcept(0);
- if(a<0)continue;
- l=Math.Min(l,a);r=Math.Max(r,row.LastIndexOfAnyExcept(0));if(top==W)top=y;low=y;}
- // Il bordo si cerca fino a 6 punti di distanza, senza fermarsi ai lati: vicino ai lati si guarda tutto.
- if(r>=0&&(l<8||r>=W-8)){l=0;r=W-1;top-=1;low+=1;}
- left=Math.Max(0,(l-6)/2);right=Math.Min(N,(r+6)/2+1);first=Math.Max(0,(top-6)/2);bottom=Math.Min(N,(low+6)/2+1);
- shadeX=(int)(20*zoom)+1;shadeY=(int)(8.1f*zoom)+1;}
- // Vero se il pixel e' trasparente. Salta anche il resto di una riga vuota.
- unsafe bool Empty(int j,ref int i,int* dst){
- bool body=j>=first&&j<bottom,shade=Math.Abs(j-Mid-20*zoom)<=shadeY;
- if(!body&&!shade){new Span<int>(dst+j*N+i,N-i).Clear();i=N;return true;}
- if(body&&i>=left&&i<right||shade&&Math.Abs(i-Mid)<=shadeX)return false;
- dst[j*N+i]=0;return true;}
 }

@@ -12,8 +12,8 @@ import sys
 from PyQt6.QtCore import (QObject, QProcess, QProcessEnvironment, QSocketNotifier, QTimer, pyqtClassInfo,
                           pyqtSlot)
 from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusServiceWatcher
-from PyQt6.QtGui import QAction, QIcon
-from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
+from PyQt6.QtGui import QAction, QColor, QIcon
+from PyQt6.QtWidgets import QApplication, QColorDialog, QMenu, QMessageBox, QSystemTrayIcon
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = "pokecursor-ponte"
@@ -151,6 +151,10 @@ class Vassoio:
         QMessageBox.warning(None, titolo, testo)
         manda("r ok")
 
+    def fai_colore(self, esadecimale):
+        """Risponde con il colore scelto, o niente se si annulla."""
+        colore = QColorDialog.getColor(QColor("#" + esadecimale), None, "PokeCursor")
+        manda("r " + (colore.name()[1:] if colore.isValid() else ""))
 
 
 def main():

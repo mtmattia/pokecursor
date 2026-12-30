@@ -16,10 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="PokeCursor.cs;src/*.cs" />
-    <EmbeddedResource Include="../modelli/mud.bin" LogicalName="Mudkip" />
-    <EmbeddedResource Include="../modelli/litten.bin" LogicalName="Litten" />
-    <EmbeddedResource Include="../modelli/sprig.bin" LogicalName="Sprigatito" />
-    <EmbeddedResource Include="../modelli/pika.bin" LogicalName="Pikachu" />
     <None Include="ponte.py;ponte.js;../icona.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../modelli/*.bin" Link="modelli/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
