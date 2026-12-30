@@ -166,7 +166,7 @@ class PokeCursor:Form {
  oldX=x=p.X-48*zoom;oldY=y=p.Y;prev=p;idle=t;
  ShowWindow(Handle,8);if(wantLaser)laser=Laser();}
  }
- if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;rubAt=-10;makeRoom=false;portalAt=pendingAt=jumpAt=swatUntil=-10;return false;}
+ if(hidden){wary=false;approach=retreatLeft=0;timer.Interval=75;keys=wheel=pressed=0;keyActivity=false;mode=0;pace=new Channel();rest=0;rubAt=backAt=-10;makeRoom=false;portalAt=pendingAt=dashAt=swatUntil=-10;return false;}
  return true;}
  // Imaginary keyboard: 5 rows of 12 keys, seen from the character's side.
  const int Cols=12,Slots=60,Space=53;
@@ -425,7 +425,7 @@ class PokeCursor:Form {
  bool torch=model>2&&action==0&&!shy;
  if(torch&&(k&2)!=0&&!InPortal){heldAt=t;down=p;pressAt=p;}
  if((k&(torch?1:3))==0||shy)dragging=false;
- else if(Math.Abs(p.X-pressAt.X)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Width/2) || Math.Abs(p.Y-pressAt.Y)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Height/2))dragging=!InPortal&&(!Jumping||t-jumpAt>Crouch+flyTime);
+ else if(Math.Abs(p.X-pressAt.X)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Width/2) || Math.Abs(p.Y-pressAt.Y)>=Math.Max(model>2?5:0,SystemInformation.DragSize.Height/2))dragging=!InPortal&&(!Dashing||t-dashAt>dashTime);
  if(t-idle>.55)lastTurn=-5;if(k!=0||tap!=0||p!=prev||wheel!=0||loading||FxActive)idle=t;
  if(loading)waitUntil=t+.18;
  busy=t<waitUntil && !dragging && t-crash>2.55;
@@ -806,7 +806,7 @@ class PokeCursor:Form {
  if(Math.Abs(S(yaw))>.18f+.44f*flowC.value)tailSide=Math.Sign(S(yaw));
  float show=tailC.To(-tailSide*.85*C(yaw)*(1-.5*grip),9,frameTime);
  // Running, the tail streams out level behind the body and a slow soft wave travels from its root to its tip.
- float flow=flowC.To(mode==2||running||Jumping?1:0,11,frameTime)*free*(1-tuck)*(1-typing),still=1-flow;
+ float flow=flowC.To(mode==2||running||Dashing?1:0,11,frameTime)*free*(1-tuck)*(1-typing),still=1-flow;
  Joint(29,(.10f*S(t*2.2)+.22f*bound)*still-.30f*pitch*(1-grip)*still-.35f*grip+.15f*jet-.10f*doze+flow*(.36f-pitch+.09f*S(t*8)),show*(1+.2f*flow)+.12f*S(t*2)*still+turn*.20f-.12f*sway-grip*trailR*.6f+flow*.07f*S(t*6.3));
  Joint(30,(.05f*S(t*2.2-.6)+.05f*walk*C(phase*2-1.2))*still+flow*(.72f+.15f*S(t*8-1.1)),(.10f*S(t*2-.6)-.08f*sway)*still+flow*.11f*S(t*6.3-1.1));
  Joint(31,(.04f*S(t*2.2-1.2)+.06f*walk*C(phase*2-2))*still+flow*(.04f+.21f*S(t*8-2.2)),(.08f*S(t*2-1.2)-.08f*sway)*still+flow*.15f*S(t*6.3-2.2));}
@@ -1639,17 +1639,35 @@ class PokeCursor:Form {
  }
  if(wary)retreatLeft=Math.Min(33*zoom,retreatLeft+inward);
  }
+ if(Backing)wary=true;
  double age=t-scareStart;
  flinch=recoilHead.To(wary?1+.21*Math.Exp(-Math.Pow((age-.14)/.09,2)):0,wary?29:12,dt);
  brace=recoilBody.To(wary?Ease((age-.10)/.19):0,wary?23:12,dt);
- backStep=false;
  if(wary&&age>.23&&retreatLeft>0){
  double step=Math.Min(retreatLeft,(52+retreatLeft*3)*zoom*dt*Ease((age-.23)/.12));
  x-=fx*step;y-=fy*step;retreatLeft-=step;backStep=step>.001;
  }
  }
- // ---- Bunting. Come slowly near the cat, from any side: it walks up nose first, rubs cheek and ear on the pointer,
- // then drags its whole flank along it, turns round and does the other side, purring.
+ // ---- Bunting. Come slowly near the cat, from any side: it draws back a little and watches. Only then, and only once the pointer
+ // stays still, it walks up nose first and sniffs it, rubs cheek and ear on it, drags its whole flank along it, turns round and
+ // does the other side, purring.
+ double backAt=-10,backLeft,backDone,stillFor,rubSniff;
+ bool Backing{get{return backAt>0;}}
+ void StopBack(){backAt=-10;wary=false;rubDone=t;rubIn=0;}
+ void DrawBack(Point p,double mx,double my,double range,bool free,double dt){
+ double age=t-backAt,motion=Math.Sqrt(mx*mx+my*my);
+ double inward=Math.Sqrt((p.X-mx-x)*(p.X-mx-x)+(p.Y-my-y)*(p.Y-my-y))-range;
+ if(!free||mouseSpeed>300||range>170*zoom||age>4){StopBack();return;}
+ if(motion>0&&inward>0)backLeft=Math.Max(0,Math.Min(42*zoom-backDone,backLeft+inward));
+ double swing=Ang(Math.Atan2(p.X-x,(p.Y-y)/ca)-yaw)*(1-Math.Exp(-dt*8));yaw+=swing;rubStep=Math.Abs(swing)*9;
+ if(age>.23&&backLeft>0&&range>1){
+ double step=Math.Min(backLeft,(52*zoom+backLeft*3)*dt*Ease((age-.23)/.12));
+ x-=(p.X-x)/range*step;y-=(p.Y-y)/range*step;backLeft-=step;backDone+=step;backStep=step>.001;}
+ stillFor=motion>0||backLeft>0?0:stillFor+dt;
+ if(stillFor<.35)return;
+ backAt=-10;wary=false;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;
+ double dx=p.X-x;rubDir=Math.Abs(dx)>9*zoom?Math.Sign(dx):S(yaw)>=0?1:-1;
+ RubLeg(.5);rubWalk*=1.5;rubSniff=1;}
  double rubAt=-10,rubStart,rubDone=-10,rubSeen=-10,rubX,rubY,rubFromX,rubFromY,rubYaw0,rubWalk;
  float rubIn,headTurn,headTilt,headDip,rubLean;int rubPass,rubDir=1;
  Channel turnC2,tiltC2,dipC2,leanC2;
@@ -1677,24 +1695,24 @@ class PokeCursor:Form {
  void StopRub(){rubAt=-10;rubDone=t;rubIn=0;idle=t;}
  void Rub(Point p,double mx,double my,double range,bool free,double dt){
  double motion=Math.Sqrt(mx*mx+my*my);
- if(!Rubbing){
+ if(Backing)DrawBack(p,mx,my,range,free,dt);
+ else if(!Rubbing){
  double inward=Math.Sqrt((p.X-mx-x)*(p.X-mx-x)+(p.Y-my-y)*(p.Y-my-y))-range;
  if(motion>0){if(inward>.2*motion)rubIn+=(float)(inward/zoom);else if(inward<0)rubIn=Math.Max(0,rubIn+2*(float)(inward/zoom));rubSeen=t;}
  // Once invited it finishes washing, a little faster, and then comes.
  bool invited=rubIn>9&&wash>.3f;if(invited&&rest>.8)rest+=2*dt;
  if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>110*zoom)rubIn=0;
  if(rubIn>9&&wash<.12f){
- rubIn=0;rubAt=t;rubPass=0;rubX=p.X;rubY=p.Y;rest=0;makeRoom=false;mode=0;pace=new Channel();
- double dx=p.X-x;rubDir=Math.Abs(dx)>9*zoom?Math.Sign(dx):S(yaw)>=0?1:-1;RubLeg(.30);}
+ rubIn=0;backAt=scareStart=t;backLeft=20*zoom;backDone=stillFor=0;rest=0;makeRoom=false;mode=0;pace=new Channel();}
  }else{
  double follow=1-Math.Exp(-dt*13);rubX+=(p.X-rubX)*follow;rubY+=(p.Y-rubY)*follow;
- if(!free||mouseSpeed>620||Math.Sqrt((p.X-rubX)*(p.X-rubX)+(p.Y-rubY)*(p.Y-rubY))>42*zoom)StopRub();}
+ if(!free||mouseSpeed>(t-rubStart<rubWalk+rubSniff?155:620)||Math.Sqrt((p.X-rubX)*(p.X-rubX)+(p.Y-rubY)*(p.Y-rubY))>42*zoom)StopRub();}
  float h=0,q=0,d=0,l=0;
  if(Rubbing){
- double a=t-rubStart,s=a-rubWalk,goal=rubDir*1.32,ox,oy;
+ double a=t-rubStart,s=a-rubWalk-rubSniff,goal=rubDir*1.32,ox,oy;
  if(s>=RubPassTime){
  if(++rubPass>=2)StopRub();
- else{rubDir=-rubDir;RubLeg(.75);a=0;s=-rubWalk;goal=rubDir*1.32;}}
+ else{rubDir=-rubDir;rubSniff=0;RubLeg(.75);a=0;s=-rubWalk;goal=rubDir*1.32;}}
  if(Rubbing){
  double wasX=x,wasY=y,wasYaw=yaw,near=Ease(a/rubWalk);
  yaw=rubYaw0+Ang(goal-rubYaw0)*Ease(a/(rubWalk*.92));
@@ -1704,6 +1722,7 @@ class PokeCursor:Form {
  rubStep=Math.Abs(Ang(yaw-wasYaw))*9;
  float side2=-rubDir;double k=Math.Max(0,s);
  if(s>-.15){h=side2*RubKey(k,4);q=-side2*RubKey(k,5);d=RubKey(k,6);l=-side2*RubKey(k,7);}
+ else if(rubSniff>0&&a>rubWalk*.7){h=.07f*S(t*5);d=-1.5f+1.7f*S(t*17);} // sniffing
  if(s>.15)purrEnd=t+(rubPass==1&&s>RubPassTime-.3?1.1:.2);}}
  headTurn=turnC2.To(h,17,dt);headTilt=tiltC2.To(q,17,dt);headDip=dipC2.To(d,17,dt);rubLean=leanC2.To(l,12,dt);}
  double rubStep;
@@ -1757,6 +1776,9 @@ class PokeCursor:Form {
  if(fresh&&!dragging){
  textPress=text&&!InPortal&&!parked;textEnd=-10;
  if(textPress){selA=selB=p;crash=-5;purrEnd=t;pendingAt=-10;balled=makeRoom=false;FinishRoll();}}
+ // A drag begun beside the text has reached it and is selecting: let go at once and leave the selection free, from where it began.
+ if(text&&!fresh&&(k&1)!=0&&!textPress&&!InPortal&&!parked){
+ textPress=true;textEnd=dashAt=pendingAt=-10;selA=pressAt;crash=-5;purrEnd=t;swatUntil=Math.Min(swatUntil,t-.2);dragging=balled=makeRoom=false;FinishRoll();}
  if(textPress){selB=p;if(k==0&&!fresh){textPress=false;textEnd=t;}}
  else if(textEnd>0){
  // The selection stays readable until the pointer goes on to something else.
@@ -1789,11 +1811,11 @@ class PokeCursor:Form {
  if(range>150*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;return;}
  pendingAt=-10;stamp=t;rest=0;makeRoom=true;}
  // The cat always touches the pointer. Close by it only stretches a front paw (left click, paw on the left of the screen);
- // further away it leaps and lands with the paw on it.
- const double Crouch=.13;const float Arm=18.6f,MaxLean=12;
- double jumpAt=-10,flyTime=.3,contactAt=-10,fromX,fromY,toX,toY,toYaw,stepFrom=-10;
+ // further away it dashes up, feet on the ground, and arrives with the paw on it.
+ const float Arm=18.6f,MaxLean=12;
+ double dashAt=-10,dashTime=.3,dashStep,contactAt=-10,fromX,fromY,toX,toY,toYaw,stepFrom=-10;
  float reachOut;
- bool Jumping{get{return t-jumpAt<Crouch+flyTime+.24;}}
+ bool Dashing{get{return t-dashAt<dashTime+.08;}}
  bool Swatting{get{return model==0&&t<swatUntil+.16;}}
  // Where, along the line of sight through the pointer, a paw is closest to its shoulder.
  float Nearest(float sx,float sy,float sz,double bodyX,double bodyY,double facing,out V best){
@@ -1815,13 +1837,12 @@ class PokeCursor:Form {
  need=Math.Max(need,l);}
  return need;}
  void Paw(Point p){
- if(Jumping)return;
+ if(Dashing)return;
  double dx=p.X-x,dy=p.Y-y,range=Math.Sqrt(dx*dx+dy*dy);
  makeRoom=false;
- if(range>230*zoom){pendingAt=t;pendingAction=action;rest=0;mode=2;down=p;return;}
  pendingAt=-10;stamp=t;down=p;mode=0;pace=new Channel();
  pawLeft=action!=0;pawRight=action!=1;mirrored=C(yaw)>0;
- fromX=toX=x;fromY=toY=y;toYaw=yaw;stepFrom=t;jumpAt=-10;contactAt=t+.15;
+ fromX=toX=x;fromY=toY=y;toYaw=yaw;stepFrom=t;dashAt=-10;contactAt=t+.15;
  if(rest>0&&sit>.6f&&doze<.3f&&Need(x,y,yaw,1)<=MaxLean)rest=.7;
  else{
  if(sit>.3f||doze>.3f)contactAt+=.10;
@@ -1831,7 +1852,7 @@ class PokeCursor:Form {
  mirrored=Math.Cos(toYaw)>0;
  for(int i=0;i<40;i++,go+=zoom){toX=x+ux*go;toY=y+uy*go;if(Need(toX,toY,toYaw,0)<=MaxLean-2||go>=range)break;}
  if(go>23*zoom){
- jumpAt=t;flyTime=.23+Math.Min(.27,go/zoom/800);contactAt=t+Crouch+flyTime+.05;}}
+ dashAt=t;dashTime=.12+Math.Min(.38,go/zoom/1500);contactAt=t+dashTime+.05;}}
  swatUntil=contactAt+.07;impactAt=contactAt;
  if(rest<=0)makeRoom=true;} // having touched it, it steps back
  // Lift, tap, stay down as long as the button is held, come back.
@@ -1851,7 +1872,7 @@ class PokeCursor:Form {
  void StartPortal(Point p){
  portalAt=t;side=S(yaw)>=0?1:-1;
  if(x+100*zoom>desk.Right)side=-1;else if(x-100*zoom<desk.Left)side=1;
- stamp=crash=purrEnd=waitUntil=impactAt=pendingAt=jumpAt=swatUntil=-10;rest=0;rubAt=-10;makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
+ stamp=crash=purrEnd=waitUntil=impactAt=pendingAt=dashAt=swatUntil=-10;rest=0;rubAt=backAt=-10;makeRoom=dragging=false;mode=0;ripStarted=true;FinishRoll();}
  // Short scripted moves write the pose directly; the pointer cannot interrupt them.
  void Choreography(double dt){
  claw=hop=hopPitch=0;
@@ -1873,19 +1894,13 @@ class PokeCursor:Form {
  hop=(float)(96*u*(1-u));hopPitch=.38f*C(Math.PI*u)*(1-Ease((a-.58)/.1));
  }
  gait=0;oldX=x;oldY=y;return;}
- if(model==0&&Jumping){
- double a=t-jumpAt,u=Math.Max(0,Math.Min(1,(a-Crouch)/flyTime)),after=a-Crouch-flyTime;
- yaw+=Ang(toYaw-yaw)*(1-Math.Exp(-dt*24));
- double way=Math.Sqrt((toX-fromX)*(toX-fromX)+(toY-fromY)*(toY-fromY))/zoom;
+ dashStep=0;
+ if(model==0&&Dashing){
+ double u=Math.Max(0,Math.Min(1,(t-dashAt)/dashTime)),wasX=x,wasY=y;
+ yaw+=Ang(toYaw-yaw)*(1-Math.Exp(-dt*24));u=.5*u+.5*Ease(u);
  x=fromX+(toX-fromX)*u;y=fromY+(toY-fromY)*u;
- coil=.9f*Ease(a/.10)*(1-Ease((a-Crouch+.02)/.09));
- push=S(Math.PI*Math.Min(1,u*2.2));
- stretch=.72f*S(Math.PI*Math.Pow(u,.8));flight=.35f*S(Math.PI*u);
- land=.55f*Ease((u-.86)/.14)*(1-Ease((after-.02)/.16));
- hop=(float)((9+Math.Min(20,way*.12))*4*u*(1-u));
- hopPitch=.40f*C(Math.PI*u)*Ease(u*7)*(1-Ease((u-.8)/.2));
- bound=Math.Max(coil/.9f,Math.Max(u>0&&u<1?1:0,land));
- gait=0;oldX=x;oldY=y;}
+ // The legs run for the ground covered.
+ dashStep=Math.Sqrt((x-wasX)*(x-wasX)+(y-wasY)*(y-wasY)/(ca*ca))/zoom;}
  }
  // Whole-body attitude, needed both to draw and to hang the character from the pointer.
  void Stance(){
@@ -1924,10 +1939,10 @@ class PokeCursor:Form {
  Point dest=parked?corner:shy?new Point((int)spotX,(int)spotY):p;
  double dx=dest.X-x,dy=(dest.Y-y)/ca,range=Math.Sqrt(dx*dx+dy*dy*ca*ca);
  double delta=Ang(Math.Atan2(dx,dy)-yaw);
- rubStep=0;Rub(p,mx,my,range,model==0&&!shy&&!parked&&!InPortal&&!Jumping&&!Swatting&&!dragging&&!busy&&k==0&&!Rolled&&t-crash>2.55&&t-stamp>.6&&doze<.4f&&mode<2&&!running,dt);
- bool scripted=InPortal||Jumping||Rubbing,frozen=t-crash<2.55||busy||purring;
+ rubStep=0;backStep=false;Rub(p,mx,my,range,model==0&&!shy&&!parked&&!InPortal&&!Dashing&&!Swatting&&!dragging&&!busy&&k==0&&!Rolled&&t-crash>2.55&&t-stamp>.6&&doze<.4f&&mode<2&&!running,dt);
+ bool scripted=InPortal||Dashing||Rubbing,frozen=t-crash<2.55||busy||purring;
  double margin=parked||shy?0:Margin(dx,dy*ca)+(model==0?zoom*Math.Max(16*dy,-34*dy)*ca/Math.Max(1,range):0),gap=Math.Max(0,range-margin);
- if(t-pendingAt<1.2&&!shy&&(model>0?gap<20*zoom:range<205*zoom)&&!scripted&&!parked){action=pendingAction;Act(model>0?p:down);scripted=scripted||Jumping;}
+ if(t-pendingAt<1.2&&!shy&&gap<20*zoom&&!scripted&&!parked){action=pendingAction;Act(p);}
  Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
  if(wary)frozen=true;
  // Rest: sit, wash, sleep.
@@ -1960,7 +1975,7 @@ class PokeCursor:Form {
  else if(makeRoom&&model>0&&FxActive&&range<margin&&range>1){
  double go=Math.Min(margin-range,300*zoom*dt);x-=dx/range*go;y-=dy*ca/range*go;backStep=true;}
  // A short step in, while the paw is already rising.
- if(Swatting&&!Jumping&&jumpAt<stamp&&rest<=0&&!dragging){
+ if(Swatting&&!Dashing&&dashAt<stamp&&rest<=0&&!dragging){
  double u0=Ease((t-dt-stepFrom)/(contactAt-stepFrom)),u1=Ease((t-stepFrom)/(contactAt-stepFrom));
  if(u0<1&&u1>u0){double q=(u1-u0)/(1-u0);x+=(toX-x)*q;y+=(toY-y)*q;}
  if(t<contactAt+.02)yaw+=Ang(toYaw-yaw)*(1-Math.Exp(-dt*26));aim=0;}
@@ -1985,7 +2000,7 @@ class PokeCursor:Form {
  if(Screen.AllScreens.Length==1&&!dragging&&!scripted){
  x=Math.Max(r.Left+24*zoom,Math.Min(r.Right-24*zoom,x));
  y=Math.Max(r.Top+(model>0?42:26)*zoom,Math.Min(r.Bottom-26*zoom,y));}
- double moved=Math.Sqrt((x-oldX)*(x-oldX)+(y-oldY)*(y-oldY)/(ca*ca))/zoom+rubStep;
+ double moved=Math.Sqrt((x-oldX)*(x-oldX)+(y-oldY)*(y-oldY)/(ca*ca))/zoom+rubStep+dashStep;
  // Led by the front paws the cat walks along on its hind legs, one step for the ground really covered; the others hang.
  bool led=dragging&&model==0;
  if(dragging)moved=led?Math.Sqrt(mx*mx+my*my/(ca*ca))/zoom:0;

@@ -3,11 +3,11 @@
 Un piccolo compagno animato che segue il puntatore del mouse sul desktop, per Windows, Mac e Linux con KDE Plasma 6.
 
 - Cammina, corre, si siede, si lava e dorme quando il mouse sta fermo.
-- C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi, salta se sei lontano e, se avvicini piano il puntatore, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
+- C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi e, se sei lontano, arriva di corsa. Se avvicini piano il puntatore si tira un po' indietro: se poi tieni fermo il mouse viene ad annusarlo, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
 - Se muovi un po' il puntatore avanti e indietro gli fai le coccole: il gatto fa le fusa, gli altri fanno le feste con un cuoricino.
 - Clic sinistro, destro e centrale: un effetto diverso per ogni personaggio. Con la rotella si appallottola.
 - Se scrivi, va nell'angolo e batte su una piccola tastiera.
-- Si sposta dal testo che stai leggendo o selezionando (Windows e Mac).
+- Si sposta dal testo che stai leggendo o selezionando, e se lo stai trascinando molla la presa appena inizi a selezionare (Windows e Mac).
 - Quando il computer è in attesa gli occhi diventano spirali (solo Windows).
 - Cambiando il volume esce una nuvoletta che cresce e si rimpicciolisce.
 
@@ -19,9 +19,9 @@ I tasti servono solo a muovere le zampe: restano in memoria, non vengono salvati
 
 ## Windows: programma pronto
 
-Scarica [PokeCursor.exe](https://github.com/mtmattia/pokecursor/raw/main/windows/PokeCursor.exe) (Windows a 64 bit), mettilo in una cartella tua e aprilo: non va installato. L'icona è vicino all'orologio.
+Scarica lo zip per Windows dall'[ultima versione](https://github.com/mtmattia/pokecursor/releases/latest) (Windows a 64 bit), estrailo in una cartella tua e apri `PokeCursor.exe`: non va installato. L'icona è vicino all'orologio.
 
-All'inizio c'è solo il gatto, perché nel programma non ci sono modelli. Per aggiungere altri personaggi crea accanto una cartella `modelli` e mettici i tuoi `.bin`: vedi la [guida ai modelli](GUIDA-MODELLI.md).
+All'inizio c'è solo il gatto, perché nel programma non ci sono modelli. Per aggiungere altri personaggi metti i tuoi `.bin` nella cartella `modelli` che trovi accanto: vedi la [guida ai modelli](GUIDA-MODELLI.md).
 
 Il programma non ha una firma digitale, quindi Windows potrebbe mostrare un avviso. Se preferisci, puoi compilarlo da solo come spiegato qui sotto.
 
