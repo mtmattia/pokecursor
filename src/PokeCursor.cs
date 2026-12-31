@@ -330,7 +330,7 @@ class PokeCursor:Form {
  double vx,vy,travel,started,lastTurn=-5,purrEnd=-5,crash=-5,waitUntil=-5,spin,spinGoal;
  bool dragging,busy,purring,muted,raw;
  float stand,fall,bound,stretch,coil,flight,land,push;
- double cycle,mouseSpeed,fastUntil=-1;
+ double cycle,mouseSpeed,motion1,motion2,time1,time2,fastUntil=-1;
  bool running;
  // Critically damped channels keep position and velocity across interrupted gestures.
  struct Channel{
@@ -1650,8 +1650,8 @@ class PokeCursor:Form {
  double fx=facingX/scale,fy=facingY/scale;
  double forward=dx*fx+dy*fy;
  double inward=Math.Sqrt((dx-mx)*(dx-mx)+(dy-my)*(dy-my))-length;
- bool slow=motion<=Math.Max(2,dt*137*zoom)&&mouseSpeed<155;
- bool close=length<56*zoom && forward>length*.58;
+ bool slow=mouseSpeed<210;
+ bool close=length<75*zoom && forward>length*.58;
  if(blocked||!slow||t-lastIn>.55||motion>0&&inward<-.4*motion){
  approach=0;
  if(blocked||!slow||t-lastIn>.55||inward<-1.5){wary=false;retreatLeft=0;}
@@ -1724,9 +1724,9 @@ class PokeCursor:Form {
  else if(!Rubbing){
  double inward=Math.Sqrt((p.X-mx-x)*(p.X-mx-x)+(p.Y-my-y)*(p.Y-my-y))-range;
  if(motion>0){if(inward>.2*motion)rubIn+=(float)(inward/zoom);else if(inward<0)rubIn=Math.Max(0,rubIn+2*(float)(inward/zoom));rubSeen=t;}
- // Once invited it finishes washing, a little faster, and then comes.
- bool invited=rubIn>9&&wash>.3f;if(invited&&rest>.8)rest+=2*dt;
- if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<2.5||range>110*zoom)rubIn=0;
+ // Once invited it stops washing and gets up.
+ bool invited=rubIn>9&&rest>0;if(invited)rest=0;
+ if(t-rubSeen>.7&&!invited||mouseSpeed>210||!free||t-rubDone<1.2||range>110*zoom)rubIn=0;
  if(rubIn>9&&wash<.12f){
  rubIn=0;backAt=scareStart=t;backLeft=20*zoom;backDone=stillFor=0;rest=0;makeRoom=false;mode=0;pace=new Channel();}
  }else{
@@ -1955,7 +1955,10 @@ class PokeCursor:Form {
  void Step(Point p,int k,double dt,bool loading){
  frameTime=dt;
  double mx=p.X-prev.X,my=p.Y-prev.Y,motion=Math.Sqrt(mx*mx+my*my);
- mouseSpeed=Math.Max(motion/Math.Max(.005,dt)/zoom,mouseSpeed*Math.Exp(-dt*13));
+ // The hand's speed, over three frames because the positions do not come evenly, and on a 4K screen the same gesture covers twice the points.
+ Rectangle full=Screen.FromPoint(p).Bounds;double dense=Math.Max(1,Math.Min(full.Width,full.Height)/1080.0);
+ mouseSpeed=Math.Max((motion+motion1+motion2)/Math.Max(.015,dt+time1+time2)/(zoom*dense),mouseSpeed*Math.Exp(-dt*13));
+ motion2=motion1;motion1=motion;time2=time1;time1=dt;
  pointerV+=(motion/Math.Max(.004,dt)-pointerV)*(1-Math.Exp(-dt*9));
  Reading(p,k,Screen.FromPoint(p).WorkingArea);
  bool wasDragging=dragging;
@@ -1968,7 +1971,7 @@ class PokeCursor:Form {
  bool scripted=InPortal||Dashing||Rubbing,frozen=t-crash<2.55||busy||purring;
  double margin=parked||shy?0:Margin(dx,dy*ca)+(model==0?zoom*Math.Max(16*dy,-34*dy)*ca/Math.Max(1,range):0),gap=Math.Max(0,range-margin);
  if(t-pendingAt<1.2&&!shy&&gap<20*zoom&&!scripted&&!parked){action=pendingAction;Act(p);}
- Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||rest>0||doze>.12f||sit>.15f);
+ Approach(mx,my,dx,dy*ca,dt,model==0||shy||scripted||makeRoom||parked||k!=0||dragging||frozen||Rolled||running||t-stamp<.48||doze>.12f);
  if(wary)frozen=true;
  // Rest: sit, wash, sleep.
  bool acting=InTheWay||(model>0||rest<=0)&&(k!=0||t-stamp<.6||Swatting)||dragging||FxActive||scripted||Rolled||frozen;
