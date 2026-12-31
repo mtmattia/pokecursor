@@ -363,7 +363,7 @@ static class Kde {
  public static double Now{get{return clock.Elapsed.TotalMilliseconds;}}
  public static Point Pointer;public static Screen[] Screens;public static Screen ActiveScreen;
  public static int ActivePid,ActiveSerial,HelperPid;public static string ActiveApp="";
- public static float Volume=-1;public static bool Mute;
+ public static float Volume=-1;public static bool Mute,Moving;
  public static List<string> OpenApps=new List<string>();
  public static ContextMenuStrip Menu;
  public static bool Start(){
@@ -405,6 +405,7 @@ static class Kde {
  case 'v':f=body.Split(' ');Volume=int.Parse(f[0])/100f;Mute=f[1]=="1";break;
  case 'w':
  int cut=body.IndexOf(' ');ActivePid=int.Parse(body.Substring(0,cut));ActiveApp=body.Substring(cut+1);ActiveSerial++;break;
+ case 't':Moving=body=="1";break;
  case 'o':
  OpenApps.Clear();
  foreach(string item in body.Split('|')){int at=item.IndexOf(' ');if(at>0&&item.Substring(0,at)!=HelperPid.ToString())OpenApps.Add(item.Substring(at+1));}

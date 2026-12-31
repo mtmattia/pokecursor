@@ -144,7 +144,8 @@ I dispositivi vengono aperti in sola lettura e senza bloccarli: clic e tasti arr
 Differenze rispetto a Windows:
 
 - niente puntatore laser, perché su Wayland un programma non può cambiare il cursore di sistema;
-- non riconosce il cursore di testo, quindi non si sposta da quello che stai leggendo o selezionando, né quello di attesa;
+- non riconosce il cursore di testo né quello di attesa, quindi non si sposta da quello che stai leggendo;
+- trascinando con il tasto sinistro si attacca al puntatore solo se sposti una finestra o parti dalla scrivania: in tutti gli altri casi potresti selezionare del testo, quindi si fa da parte;
 - con il touchpad non vede lo scorrimento con due dita né il tocco usato come clic, solo i pulsanti veri.
 
 I file `.bin` che si trovano nella cartella `modelli` del progetto vengono copiati in `kde/bin/modelli` quando compili.

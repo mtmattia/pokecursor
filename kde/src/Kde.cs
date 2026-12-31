@@ -16,6 +16,18 @@ partial class PokeCursor {
  static IntPtr GetForegroundWindow(){return (IntPtr)Kde.ActiveSerial;}
  string App(IntPtr h){return Kde.ActivePid==Kde.HelperPid?null:Kde.ActiveApp;}
 
+ // Su Wayland la forma del cursore non e' nota, quindi non si sa se trascinando si seleziona del testo.
+ // Di sicuro non e' testo se KWin sta spostando o ridimensionando una finestra, o se si e' premuto sulla scrivania:
+ // solo allora il personaggio si attacca al puntatore. Ogni altro trascinamento col sinistro vale come una selezione.
+ static bool CanCarry{get{return Kde.Moving||Kde.ActivePid==0;}}
+ bool leftDown,leftMoved;Point leftAt;double unsureAt;
+ bool MaybeText(Point p,int k){
+ if((k&1)==0){leftDown=leftMoved=false;return false;}
+ if(!leftDown){leftDown=true;leftAt=p;}
+ if(!leftMoved){leftMoved=Math.Abs(p.X-leftAt.X)>=SystemInformation.DragSize.Width/2||Math.Abs(p.Y-leftAt.Y)>=SystemInformation.DragSize.Height/2;unsureAt=t;}
+ if(CanCarry)unsureAt=t;
+ return leftMoved&&t-unsureAt>.12;} // il tempo che KWin dica se si muove una finestra
+
  // Avvio automatico.
  static string StartFile{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"autostart","pokecursor.desktop");}}
  static string StartExec{get{return "Exec=\""+Application.ExecutablePath+"\"";}}

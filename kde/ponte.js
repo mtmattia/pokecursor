@@ -31,9 +31,16 @@ function aperte() {
     var r = "o " + Object.keys(nomi).join("|");
     if (r !== elenco) { elenco = r; invia(r); }
 }
+// Finestra spostata o ridimensionata col mouse.
+var trascinata = null;
+function segui(w) {
+    w.interactiveMoveResizeStarted.connect(function () { trascinata = w; invia("t 1"); });
+    w.interactiveMoveResizeFinished.connect(function () { trascinata = null; invia("t 0"); });
+}
 workspace.windowActivated.connect(attiva);
-workspace.windowAdded.connect(aperte);
-workspace.windowRemoved.connect(aperte);
+workspace.windowAdded.connect(function (w) { segui(w); aperte(); });
+workspace.windowRemoved.connect(function (w) { if (w === trascinata) { trascinata = null; invia("t 0"); } aperte(); });
 workspace.screensChanged.connect(schermi);
 workspace.virtualScreenGeometryChanged.connect(schermi);
-schermi(); attiva(); aperte(); posizione();
+workspace.windowList().forEach(segui);
+invia("t 0"); schermi(); attiva(); aperte(); posizione();
