@@ -32,6 +32,11 @@ static unsafe class Mac{
  static IntPtr Do(IntPtr o,string s,IntPtr a){return Msg(o,Sel(s),a);}
  static IntPtr Str(string s){return MsgS(Cls("NSString"),Sel("stringWithUTF8String:"),s);}
  static string Text(IntPtr s){return s==IntPtr.Zero?null:Marshal.PtrToStringUTF8(Do(s,"UTF8String"));}
+ // The preferred languages of the user, best first ("it-IT", "zh-Hans-CN").
+ public static List<string> Languages(){
+  var l=new List<string>();IntPtr a=Do(Cls("NSLocale"),"preferredLanguages");long n=(long)Do(a,"count");
+  for(long i=0;i<n;i++)l.Add(Text(Do(a,"objectAtIndex:",(IntPtr)i))??"");
+  return l;}
  static bool Yes(IntPtr v){return ((long)v&0xff)!=0;}
 
  [DllImport(CF)] static extern void CFRelease(IntPtr o);

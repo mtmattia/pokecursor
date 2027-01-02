@@ -19,7 +19,8 @@ cut(' static bool Desktop(IntPtr h){',' bool Allowed(','')
 r('line.EndsWith(".exe"','line.EndsWith(".app"')
 cut(' EnumWindows(delegate',' foreach(string entry',' foreach(string name in Mac.Apps())names.Add(name);\n')
 cut(' string startFolder=',' void AddStartOption','')
-r('"Avvia con Windows"','"Avvia con il Mac"',2)
+r('StartWith="Windows"','StartWith="macOS"')
+cut(' static IEnumerable<string> Preferred(){','\n',' static IEnumerable<string> Preferred(){return Mac.Languages();}')
 r('try{start.Checked=AutoStart();','try{start.Checked=Mac.AutoStart;')
 cut(' if(String.IsNullOrEmpty(startFolder))',' }catch(Exception err)',' Mac.AutoStart=!Mac.AutoStart;\n')
 cut('{MessageBox.Show(err.Message','\n','{Mac.Log("avvio automatico: "+err.Message);}')
@@ -53,15 +54,15 @@ cut(' void Tick(object sender','\n [STAThread]',r'''
  public override void Close(){if(motor!=null)motor.Stop();Environment.Exit(0);}
  internal ToolStripItemCollection MenuItems{get{return menu.Items;}}
  ToolStripMenuItem allow;
- internal void OpenMenu(){menu.Open();allow.Enabled=!Mac.KeysAllowed;allow.Text=Mac.KeysAllowed?"Tastiera collegata":"Permetti la tastiera...";}
+ internal void OpenMenu(){menu.Open();allow.Enabled=!Mac.KeysAllowed;allow.Text=Mac.KeysAllowed?L("Tastiera collegata"):L("Permetti la tastiera...");}
  internal void MenuShown(bool on){menu.Visible=on;}
  internal void Begin(){
  prev=Mac.Pointer();oldX=x=prev.X-48;oldY=y=prev.Y;motor=Purr();
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
  SoundMenu();
- allow=new ToolStripMenuItem("Permetti la tastiera...");allow.Click+=delegate{Mac.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");};menu.Items.Add(allow);
+ allow=new ToolStripMenuItem(L("Permetti la tastiera..."));allow.Click+=delegate{Mac.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");};menu.Items.Add(allow);
  SizeMenu();
- menu.Items.Add("Esci",null,delegate{Close();});
+ menu.Items.Add(L("Esci"),null,delegate{Close();});
  }
 ''')
 i=s.index(' [STAThread] static void Main');s=s[:i]

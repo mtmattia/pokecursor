@@ -80,6 +80,72 @@ class PokeCursor:Form {
  Point corner;
  IntPtr cached;
  string focused="";
+ // ---- Languages: the menu and the messages follow the language of the system, English when it is not one of these.
+ // L looks a text up by its Italian words; add a language as one more column here and in Languages.
+ const string StartWith="Windows";
+ static readonly string[] Languages={"it","en","fr","de","es","zh","ja"};
+ static readonly string[,] Words={
+ {"Personaggio","Character","Personnage","Figur","Personaje","角色","キャラクター"},
+ {"Gatto","Cat","Chat","Katze","Gato","猫","ネコ"},
+ {"Solo desktop","Desktop only","Bureau uniquement","Nur Desktop","Solo escritorio","仅桌面","デスクトップのみ"},
+ {"App abilitate","Enabled apps","Applications activées","Aktivierte Apps","Aplicaciones activadas","启用的应用","有効なアプリ"},
+ {"App aperte","Open apps","Applications ouvertes","Geöffnete Apps","Aplicaciones abiertas","打开的应用","開いているアプリ"},
+ {"Nessuna app aperta","No open apps","Aucune application ouverte","Keine geöffneten Apps","Ninguna aplicación abierta","没有打开的应用","開いているアプリはありません"},
+ {"Riabilita tutte le app","Re-enable all apps","Réactiver toutes les applications","Alle Apps wieder aktivieren","Reactivar todas las aplicaciones","重新启用所有应用","すべてのアプリを再び有効にする"},
+ {"Avvia con {0}","Start with {0}","Démarrer avec {0}","Mit {0} starten","Iniciar con {0}","随 {0} 启动","{0} と同時に起動"},
+ {"Skin","Skin","Pelage","Fell","Pelaje","毛色","毛色"},
+ {"Nero originale","Original black","Noir d'origine","Original-Schwarz","Negro original","经典黑色","オリジナルの黒"},
+ {"Bianco","White","Blanc","Weiß","Blanco","白色","白"},
+ {"Rosso tigrato","Orange tabby","Roux tigré","Rot getigert","Naranja atigrado","橘色虎斑","茶トラ"},
+ {"Siamese","Siamese","Siamois","Siam","Siamés","暹罗","シャム"},
+ {"Bianco e nero","Black and white","Noir et blanc","Schwarz-weiß","Blanco y negro","黑白","白黒"},
+ {"Calico tricolore","Calico","Calico tricolore","Dreifarbig (Calico)","Calicó tricolor","三花","三毛"},
+ {"Personalizzata","Custom","Personnalisé","Benutzerdefiniert","Personalizado","自定义","カスタム"},
+ {"Modifica personalizzata","Edit custom","Modifier le pelage personnalisé","Eigenes Fell bearbeiten","Editar personalizado","编辑自定义毛色","カスタムを編集"},
+ {"Pelo","Fur","Poils","Fell","Pelo","毛","毛"},
+ {"Occhi","Eyes","Yeux","Augen","Ojos","眼睛","目"},
+ {"Contorno","Outline","Contour","Umriss","Contorno","轮廓","輪郭"},
+ {"Ripristina colori","Reset colours","Rétablir les couleurs","Farben zurücksetzen","Restablecer colores","恢复默认颜色","色を元に戻す"},
+ {"Suono delle fusa","Purring sound","Son du ronronnement","Schnurrgeräusch","Sonido del ronroneo","呼噜声","ゴロゴロ音"},
+ {"Puntatore laser","Laser pointer","Pointeur laser","Laserpointer","Puntero láser","激光笔","レーザーポインター"},
+ {"Piccolo","Small","Petit","Klein","Pequeño","小","小"},
+ {"Normale","Normal","Normal","Normal","Normal","中","中"},
+ {"Grande","Large","Grand","Groß","Grande","大","大"},
+ {"Esci","Quit","Quitter","Beenden","Salir","退出","終了"},
+ {"Clic e tasti collegati","Clicks and keys connected","Clics et touches connectés","Klicks und Tasten verbunden","Clics y teclas conectados","点击和按键已连接","クリックとキー入力は有効です"},
+ {"Clic e tasti spenti: serve il gruppo input","Clicks and keys off: the input group is needed","Clics et touches désactivés : groupe input requis","Klicks und Tasten aus: Gruppe input erforderlich","Clics y teclas desactivados: se necesita el grupo input","点击和按键未启用：需要 input 用户组","クリックとキー入力は無効です（input グループが必要）"},
+ {"Nessun mouse o tastiera","No mouse or keyboard","Aucune souris ni aucun clavier","Keine Maus oder Tastatur","Ningún ratón ni teclado","没有鼠标或键盘","マウスやキーボードがありません"},
+ {"Permetti la tastiera...","Allow the keyboard...","Autoriser le clavier...","Tastatur erlauben...","Permitir el teclado...","允许使用键盘...","キーボードを許可..."},
+ {"Tastiera collegata","Keyboard connected","Clavier connecté","Tastatur verbunden","Teclado conectado","键盘已连接","キーボードは接続済みです"},
+ {"Impossibile salvare le preferenze delle app.","Could not save the app preferences.","Impossible d'enregistrer les préférences des applications.","Die App-Einstellungen konnten nicht gespeichert werden.","No se pudieron guardar las preferencias de las aplicaciones.","无法保存应用偏好设置。","アプリの設定を保存できませんでした。"},
+ {"Impossibile salvare le scelte del menu.","Could not save the menu choices.","Impossible d'enregistrer les choix du menu.","Die Menüauswahl konnte nicht gespeichert werden.","No se pudieron guardar las opciones del menú.","无法保存菜单选项。","メニューの選択を保存できませんでした。"},
+ {"Impossibile salvare la skin.","Could not save the skin.","Impossible d'enregistrer le pelage.","Das Fell konnte nicht gespeichert werden.","No se pudo guardar el pelaje.","无法保存毛色。","毛色を保存できませんでした。"},
+ {"Impossibile salvare il personaggio.","Could not save the character.","Impossible d'enregistrer le personnage.","Die Figur konnte nicht gespeichert werden.","No se pudo guardar el personaje.","无法保存角色。","キャラクターを保存できませんでした。"},
+ {"{0}: modello non valido ({1})","{0}: invalid model ({1})","{0} : modèle non valide ({1})","{0}: ungültiges Modell ({1})","{0}: modelo no válido ({1})","{0}：模型无效（{1}）","{0}：モデルが無効です（{1}）"},
+ {"numero fuori misura","number out of range","nombre hors limites","Zahl außerhalb des Bereichs","número fuera de rango","数值超出范围","数値が範囲外"},
+ {"file mancante o incompleto","missing or incomplete file","fichier manquant ou incomplet","Datei fehlt oder ist unvollständig","archivo ausente o incompleto","文件缺失或不完整","ファイルがないか不完全"},
+ {"scheletro","skeleton","squelette","Skelett","esqueleto","骨架","スケルトン"},
+ {"osso di un vertice","bone of a vertex","os d'un sommet","Knochen eines Eckpunkts","hueso de un vértice","顶点的骨骼","頂点のボーン"},
+ {"materiale o texture di un vertice","material or texture of a vertex","matériau ou texture d'un sommet","Material oder Textur eines Eckpunkts","material o textura de un vértice","顶点的材质或纹理","頂点のマテリアルまたはテクスチャ"},
+ {"triangolo","triangle","triangle","Dreieck","triángulo","三角形","三角形"},
+ {"texture","texture","texture","Textur","textura","纹理","テクスチャ"},
+ {"Cartella Esecuzione automatica non disponibile.","The Startup folder is not available.","Le dossier Démarrage n'est pas disponible.","Der Autostart-Ordner ist nicht verfügbar.","La carpeta Inicio no está disponible.","“启动”文件夹不可用。","スタートアップ フォルダーを利用できません。"},
+ {"Esiste un altro collegamento PokeCursor in Esecuzione automatica.","There is another PokeCursor shortcut in the Startup folder.","Un autre raccourci PokeCursor existe déjà dans le dossier Démarrage.","Im Autostart-Ordner gibt es bereits eine andere PokeCursor-Verknüpfung.","Ya existe otro acceso directo de PokeCursor en la carpeta Inicio.","“启动”文件夹中已有另一个 PokeCursor 快捷方式。","スタートアップに別の PokeCursor のショートカットがあります。"},
+ {"Il collegamento non risulta attivo.","The shortcut does not appear to be active.","Le raccourci ne semble pas actif.","Die Verknüpfung ist offenbar nicht aktiv.","El acceso directo no parece estar activo.","快捷方式似乎未生效。","ショートカットが有効になっていないようです。"},
+ {"Esiste un altro avvio automatico: ","There is another autostart entry: ","Un autre démarrage automatique existe déjà : ","Es gibt bereits einen anderen Autostart-Eintrag: ","Ya existe otro inicio automático: ","已有另一个自动启动项：","別の自動起動の設定があります："}};
+ static IEnumerable<string> Preferred(){yield return System.Globalization.CultureInfo.CurrentUICulture.Name;}
+ static readonly int Language=FindLanguage();
+ static int FindLanguage(){
+ try{foreach(string name in Preferred()){
+ int at=Array.IndexOf(Languages,name.Split('-','_','.','@')[0].ToLowerInvariant());
+ if(at>=0)return at;}}catch(Exception){}
+ return 1;}
+ static readonly Dictionary<string,string> words=FindWords();
+ static Dictionary<string,string> FindWords(){
+ var d=new Dictionary<string,string>();
+ for(int i=0;i<Words.GetLength(0);i++)d.Add(Words[i,0],Words[i,Language]);
+ return d;}
+ static string L(string italian){string s;return words.TryGetValue(italian,out s)?s:italian;}
  ContextMenuStrip menu;
  ToolStripMenuItem apps,only;
  static bool Desktop(IntPtr h){
@@ -102,7 +168,7 @@ class PokeCursor:Form {
  if(desktopOnly)lines.Insert(0,"@desktop");
  File.WriteAllLines(pref+".new",lines.ToArray());
  if(File.Exists(pref))File.Replace(pref+".new",pref,null);else File.Move(pref+".new",pref);}
- catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor","Impossibile salvare le preferenze delle app.",ToolTipIcon.Warning);}}
+ catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor",L("Impossibile salvare le preferenze delle app."),ToolTipIcon.Warning);}}
  void ListApps(){
  while(apps.DropDownItems.Count>0)apps.DropDownItems[0].Dispose();
  var names=new SortedSet<string>(disabled,StringComparer.OrdinalIgnoreCase);
@@ -115,7 +181,7 @@ class PokeCursor:Form {
  var item=new ToolStripMenuItem(file.Replace("&","&&")){CheckOnClick=true,Checked=!disabled.Contains(file)};
  item.Click+=delegate{if(item.Checked)disabled.Remove(file);else disabled.Add(file);SavePrefs();};
  apps.DropDownItems.Add(item);}
- if(names.Count==0)apps.DropDownItems.Add("Nessuna app aperta").Enabled=false;
+ if(names.Count==0)apps.DropDownItems.Add(L("Nessuna app aperta")).Enabled=false;
  }
  string startFolder=Environment.GetFolderPath(Environment.SpecialFolder.Startup);
  string StartLink {get{return Path.Combine(startFolder,"PokeCursor.lnk");}}
@@ -126,7 +192,7 @@ class PokeCursor:Form {
  return String.Equals((string)link.TargetPath,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
  }
  void AddStartOption(){
- var start=new ToolStripMenuItem("Avvia con Windows");
+ var start=new ToolStripMenuItem(String.Format(L("Avvia con {0}"),StartWith));
  EventHandler refresh=delegate{
  try{start.Checked=AutoStart();start.Enabled=true;}
  catch(Exception){start.Enabled=false;}
@@ -135,32 +201,32 @@ class PokeCursor:Form {
  menu.Opening+=delegate{refresh(this,EventArgs.Empty);};
  start.Click+=delegate{
  try{
- if(String.IsNullOrEmpty(startFolder))throw new IOException("Cartella Esecuzione automatica non disponibile.");
+ if(String.IsNullOrEmpty(startFolder))throw new IOException(L("Cartella Esecuzione automatica non disponibile."));
  if(AutoStart())File.Delete(StartLink);
  else {
- if(File.Exists(StartLink))throw new IOException("Esiste un altro collegamento PokeCursor in Esecuzione automatica.");
+ if(File.Exists(StartLink))throw new IOException(L("Esiste un altro collegamento PokeCursor in Esecuzione automatica."));
  dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
  dynamic link=shell.CreateShortcut(StartLink);
  link.TargetPath=Application.ExecutablePath;
  link.WorkingDirectory=Application.StartupPath;
  link.IconLocation=Application.ExecutablePath+",0";
  link.Save();
- if(!AutoStart())throw new IOException("Il collegamento non risulta attivo.");
+ if(!AutoStart())throw new IOException(L("Il collegamento non risulta attivo."));
  }
- }catch(Exception err){MessageBox.Show(err.Message,"Avvia con Windows",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+ }catch(Exception err){MessageBox.Show(err.Message,start.Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);}
  refresh(this,EventArgs.Empty);
  };
  menu.Items.Add(start);
  }
  void Configure(){
  ReadPrefs();ReadChoices();
- only=new ToolStripMenuItem("Solo desktop"){CheckOnClick=true,Checked=desktopOnly};
- apps=new ToolStripMenuItem("App abilitate"){Enabled=!desktopOnly};
+ only=new ToolStripMenuItem(L("Solo desktop")){CheckOnClick=true,Checked=desktopOnly};
+ apps=new ToolStripMenuItem(L("App abilitate")){Enabled=!desktopOnly};
  only.Click+=delegate{desktopOnly=only.Checked;apps.Enabled=!desktopOnly;SavePrefs();};
  apps.DropDownOpening+=delegate{ListApps();};
- apps.DropDownItems.Add("App aperte");
+ apps.DropDownItems.Add(L("App aperte"));
  menu.Items.Add(only);menu.Items.Add(apps);
- menu.Items.Add("Riabilita tutte le app",null,delegate{only.Checked=desktopOnly=false;apps.Enabled=true;disabled.Clear();SavePrefs();});
+ menu.Items.Add(L("Riabilita tutte le app"),null,delegate{only.Checked=desktopOnly=false;apps.Enabled=true;disabled.Clear();SavePrefs();});
  menu.Items.Add(new ToolStripSeparator());
  }
  bool Visibility(Point p){
@@ -633,14 +699,14 @@ class PokeCursor:Form {
  void SaveChoices(){
  try{Directory.CreateDirectory(Path.GetDirectoryName(pref));
  File.WriteAllLines(ChoicePath,new[]{"fusa="+(noPurr?0:1),"laser="+(noLaser?0:1),"misura="+size});}
- catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor","Impossibile salvare le scelte del menu.",ToolTipIcon.Warning);}}
+ catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor",L("Impossibile salvare le scelte del menu."),ToolTipIcon.Warning);}}
  void SoundMenu(){
- var audio=new ToolStripMenuItem("Suono delle fusa"){Checked=!noPurr,CheckOnClick=true};
+ var audio=new ToolStripMenuItem(L("Suono delle fusa")){Checked=!noPurr,CheckOnClick=true};
  audio.Click+=delegate{muted=noPurr=!audio.Checked;if(muted)motor.Stop();SaveChoices();};menu.Items.Add(audio);}
  void SizeMenu(){
  var names=new[]{"Piccolo","Normale","Grande"};var items=new ToolStripMenuItem[3];
  for(int i=0;i<3;i++){
- int at=i;items[i]=new ToolStripMenuItem(names[i]){Checked=size==i};
+ int at=i;items[i]=new ToolStripMenuItem(L(names[i])){Checked=size==i};
  items[i].Click+=delegate{idle=t;size=at;zoom=Sizes[at];for(int j=0;j<3;j++)items[j].Checked=j==at;SaveChoices();};
  menu.Items.Add(items[i]);}}
  string SkinPath{get{return Path.Combine(Path.GetDirectoryName(pref),"skin.txt");}}
@@ -653,7 +719,7 @@ class PokeCursor:Form {
  Directory.CreateDirectory(Path.GetDirectoryName(pref));
  File.WriteAllText(SkinPath+".tmp",id+" "+colors[6,0]+" "+colors[6,1]+" "+colors[6,2]);
  if(File.Exists(SkinPath))File.Replace(SkinPath+".tmp",SkinPath,null);else File.Move(SkinPath+".tmp",SkinPath);
- }catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor","Impossibile salvare la skin.",ToolTipIcon.Warning);}
+ }catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor",L("Impossibile salvare la skin."),ToolTipIcon.Warning);}
  }
  // Models. Mudkip: Pokemon X/Y, #258. Nintendo / Game Freak / Creatures Inc.
  // Litten: Pokemon Sun/Moon, #725, same owners and extraction.
@@ -670,7 +736,7 @@ class PokeCursor:Form {
  string[] ModelFolders{get{return new[]{Path.Combine(Application.StartupPath,"modelli"),Path.Combine(Path.GetDirectoryName(pref),"modelli")};}}
  static readonly string[] Known={"mud","litten","sprig","pika"},KnownNames={"Mudkip","Litten","Sprigatito","Pikachu"};
  void FindActors(){
- cast.Clear();cast.Add(new Actor{name="Gatto",key="0"});
+ cast.Clear();cast.Add(new Actor{name=L("Gatto"),key="0"});
  var files=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  foreach(string dir in ModelFolders)try{
  if(Directory.Exists(dir))foreach(string f in Directory.GetFiles(dir))if(f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)&&!files.ContainsKey(Path.GetFileNameWithoutExtension(f)))files.Add(Path.GetFileNameWithoutExtension(f),f);
@@ -685,16 +751,16 @@ class PokeCursor:Form {
  Actor who=cast[at];
  if(at>0)try{LoadMesh(who.file);}
  catch(Exception e){
- tray.ShowBalloonTip(4000,"PokeCursor",who.name+": modello non valido ("+e.Message+")",ToolTipIcon.Warning);
+ tray.ShowBalloonTip(4000,"PokeCursor",String.Format(L("{0}: modello non valido ({1})"),who.name,e.Message),ToolTipIcon.Warning);
  character.DropDownItems[at].Enabled=false;SelectModel(0,false);return;}
  model=who.model;guest=who.guest;stamp=-10;
  for(int i=0;i<cast.Count;i++)((ToolStripMenuItem)character.DropDownItems[i]).Checked=at==i;
  skins.Enabled=at==0;
  if(save)try{Directory.CreateDirectory(Path.GetDirectoryName(pref));File.WriteAllText(ModelPath,who.key);}
- catch(Exception){tray.ShowBalloonTip(2000,"PokeCursor","Impossibile salvare il personaggio.",ToolTipIcon.Warning);}
+ catch(Exception){tray.ShowBalloonTip(2000,"PokeCursor",L("Impossibile salvare il personaggio."),ToolTipIcon.Warning);}
  }
  void CharacterMenu(){
- character=new ToolStripMenuItem("Personaggio");FindActors();
+ character=new ToolStripMenuItem(L("Personaggio"));FindActors();
  for(int i=0;i<cast.Count;i++){int j=i;character.DropDownItems.Add(cast[i].name.Replace("&","&&"),null,delegate{SelectModel(j,true);});}
  menu.Items.Insert(0,character);
  string key="7";try{if(File.Exists(ModelPath))key=File.ReadAllText(ModelPath).Trim();}catch(Exception){}
@@ -725,25 +791,25 @@ class PokeCursor:Form {
  for(int i=0;i<half;i++)if(a[i]!=b[i])return true;}
  }catch(Exception){}
  return false;}
- static float Real(BinaryReader br,float low,float high){float f=br.ReadSingle();if(!(f>=low&&f<=high))throw new InvalidDataException("numero fuori misura");return f;}
+ static float Real(BinaryReader br,float low,float high){float f=br.ReadSingle();if(!(f>=low&&f<=high))throw new InvalidDataException(L("numero fuori misura"));return f;}
  string loaded;
  // Everything is checked before it replaces the model in use: a wrong file must not stop the program.
  void LoadMesh(string file){
  if(loaded==file)return;
- int kind=Skeleton(file);if(kind==0)throw new InvalidDataException("file mancante o incompleto");
+ int kind=Skeleton(file);if(kind==0)throw new InvalidDataException(L("file mancante o incompleto"));
  var newBones=new Bone[BoneCount[kind]];float wide=kind==1||kind==4?256:512,tall=kind==3?512:256;
  using(var br=new BinaryReader(File.OpenRead(file))){
- for(int i=0;i<newBones.Length;i++){int up=br.ReadInt32();if(i>0&&(up<0||up>=i))throw new InvalidDataException("scheletro");newBones[i].parent=up;newBones[i].pivot=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500));}
+ for(int i=0;i<newBones.Length;i++){int up=br.ReadInt32();if(i>0&&(up<0||up>=i))throw new InvalidDataException(L("scheletro"));newBones[i].parent=up;newBones[i].pivot=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500));}
  int count=br.ReadInt32();var newTris=new ushort[br.ReadInt32()];var newMesh=new Vertex[count];
  for(int i=0;i<count;i++){
  var v=new Vertex{p=new V(Real(br,-500,500),Real(br,-500,500),Real(br,-500,500)),u=Real(br,0,1)*256,v=Real(br,0,1)*256,a=br.ReadByte(),b=br.ReadByte(),c=br.ReadByte(),d=br.ReadByte(),A=Real(br,0,1.01f),B=Real(br,0,1.01f),D=Real(br,0,1.01f),E=Real(br,0,1.01f),mat=br.ReadByte()};
- if(Math.Max(Math.Max(v.a,v.b),Math.Max(v.c,v.d))>=newBones.Length)throw new InvalidDataException("osso di un vertice");
+ if(Math.Max(Math.Max(v.a,v.b),Math.Max(v.c,v.d))>=newBones.Length)throw new InvalidDataException(L("osso di un vertice"));
  // The expressions of a face are rows 64 points high, one below the other.
- if(v.mat>(kind==1?1:kind==4?3:2)||v.mat>0&&kind!=3&&v.v>66)throw new InvalidDataException("materiale o texture di un vertice");
+ if(v.mat>(kind==1?1:kind==4?3:2)||v.mat>0&&kind!=3&&v.v>66)throw new InvalidDataException(L("materiale o texture di un vertice"));
  if(v.mat==0){v.u*=wide/256;v.v*=tall/256;}
  newMesh[i]=v;}
- for(int i=0;i<newTris.Length;i++){newTris[i]=br.ReadUInt16();if(newTris[i]>=count)throw new InvalidDataException("triangolo");}
- var newTex=new int[PageCount[kind]*65536];byte[] page=br.ReadBytes(newTex.Length*4);if(page.Length!=newTex.Length*4)throw new InvalidDataException("texture");
+ for(int i=0;i<newTris.Length;i++){newTris[i]=br.ReadUInt16();if(newTris[i]>=count)throw new InvalidDataException(L("triangolo"));}
+ var newTex=new int[PageCount[kind]*65536];byte[] page=br.ReadBytes(newTex.Length*4);if(page.Length!=newTex.Length*4)throw new InvalidDataException(L("texture"));
  Buffer.BlockCopy(page,0,newTex,0,page.Length);
  bones=newBones;mesh=newMesh;tris=newTris;tex=newTex;proj=new V[count];family=kind;loaded=file;coatOf=-1;}}
  void Joint(int i,float tilt=0,float twist=0,float leanSide=0){
@@ -1356,19 +1422,19 @@ class PokeCursor:Form {
  default:Whirl(g,a,len,true);break;}}
  }
  void SkinMenu(){
- skins=new ToolStripMenuItem("Skin");
- for(int i=0;i<7;i++){int j=i;var item=new ToolStripMenuItem(skinNames[j]);
+ skins=new ToolStripMenuItem(L("Skin"));
+ for(int i=0;i<7;i++){int j=i;var item=new ToolStripMenuItem(L(skinNames[j]));
  item.Click+=delegate{SetSkin(j,true);};skins.DropDownItems.Add(item);}
  skins.DropDownItems.Add(new ToolStripSeparator());
- var edit=new ToolStripMenuItem("Modifica personalizzata");
+ var edit=new ToolStripMenuItem(L("Modifica personalizzata"));
  string[] fields={"Pelo","Occhi","Contorno"};
  for(int i=0;i<3;i++){int j=i;
- edit.DropDownItems.Add(fields[j]+"...",null,delegate{
+ edit.DropDownItems.Add(L(fields[j])+"...",null,delegate{
  using(var picker=new ColorDialog{FullOpen=true,Color=Color.FromArgb(-16777216|colors[6,j])}){
  if(picker.ShowDialog()!=DialogResult.OK)return;
  colors[6,j]=picker.Color.ToArgb()&0xffffff;SetSkin(6,true);
  }});}
- edit.DropDownItems.Add("Ripristina colori",null,delegate{for(int i=0;i<3;i++)colors[6,i]=colors[0,i];SetSkin(6,true);});
+ edit.DropDownItems.Add(L("Ripristina colori"),null,delegate{for(int i=0;i<3;i++)colors[6,i]=colors[0,i];SetSkin(6,true);});
  skins.DropDownItems.Add(edit);menu.Items.Add(skins);
  try{
  if(File.Exists(SkinPath)){
@@ -2311,11 +2377,11 @@ class PokeCursor:Form {
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
  SoundMenu();
 
- var dot=menu.Items.Add("Puntatore laser") as ToolStripMenuItem;
+ var dot=menu.Items.Add(L("Puntatore laser")) as ToolStripMenuItem;
  if(!noLaser)laser=Laser();dot.Checked=wantLaser=laser;
  dot.Click+=delegate{wantLaser=!wantLaser;if(laser){Restore();laser=false;}else if(!hidden&&wantLaser)laser=Laser();dot.Checked=wantLaser;noLaser=!wantLaser;SaveChoices();};
  SizeMenu();
- menu.Items.Add("Esci",null,delegate{Close();});
+ menu.Items.Add(L("Esci"),null,delegate{Close();});
  tray.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);tray.Text="PokeCursor";tray.ContextMenuStrip=menu;tray.Visible=true;
  timer.Tick+=Tick;timer.Start();
  }
