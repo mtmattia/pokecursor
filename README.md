@@ -46,9 +46,14 @@ The program has no digital signature, so Windows may show a warning. If you pref
 
 Download the Mac Intel zip from the [latest release](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 or later), extract it and open `PokeCursor`: there is nothing to install. The icon is in the menu bar, at the top right.
 
-The app is not signed with an Apple account: if macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**. For the paws to move when you type, it also needs the **Input Monitoring** permission.
+The app is not signed with an Apple account: if macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-Your `.bin` files go in the `modelli` folder next to it. If the characters do not appear in the menu, put them in `~/Library/Application Support/PokeCursor/modelli`.
+**Permissions.** On Mac some functions only work once you allow them, in **System Settings → Privacy & Security**:
+
+- **Input Monitoring**: moves the paws when you type. After turning it on, quit PokeCursor and open it again. With a new version you may have to remove it from the list and add it again.
+- **Files and Folders**: if PokeCursor is in Downloads, Desktop or Documents, macOS may ask for access to that folder. It is needed to read the characters in `modelli`.
+
+Your `.bin` files go in the `modelli` folder next to it. You can also put them in `~/Library/Application Support/PokeCursor/modelli`.
 
 ## Compiling the program
 
