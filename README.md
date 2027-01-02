@@ -2,6 +2,19 @@
 
 Un piccolo compagno animato che segue il puntatore del mouse sul desktop, per Windows, Mac e Linux con KDE Plasma 6.
 
+Se cercavi un **cat cursor** o un **nyan cursor**, cioè un gattino che insegue il mouse, è qui.
+
+| Il gatto |
+|:---:|
+| <img src="animazioni/gatto.gif" width="624" alt="Il gatto cammina, corre, dà la zampata, fa le fusa, si appallottola, dorme e scrive sulla tastiera"> |
+
+| I tuoi personaggi | |
+|:---:|:---:|
+| <img src="animazioni/personaggio-1.gif" width="400" alt="I tuoi personaggi: esempio 1"> | <img src="animazioni/personaggio-2.gif" width="400" alt="I tuoi personaggi: esempio 2"> |
+| <img src="animazioni/personaggio-3.gif" width="400" alt="I tuoi personaggi: esempio 3"> | <img src="animazioni/personaggio-4.gif" width="400" alt="I tuoi personaggi: esempio 4"> |
+
+Nel programma c'è solo il gatto: gli altri sono esempi di personaggi aggiunti a parte, vedi la [guida ai modelli](GUIDA-MODELLI.md).
+
 - Cammina, corre, si siede, si lava e dorme quando il mouse sta fermo.
 - C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi e, se sei lontano, arriva di corsa. Se avvicini piano il puntatore si tira un po' indietro: se poi tieni fermo il mouse viene ad annusarlo, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
 - Se muovi un po' il puntatore avanti e indietro gli fai le coccole: il gatto fa le fusa, gli altri fanno le feste con un cuoricino.
