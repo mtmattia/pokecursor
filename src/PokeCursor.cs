@@ -24,6 +24,18 @@ class PokeCursor:Form {
  [DllImport(G)] static extern IntPtr CreateBitmap(int w,int h,int planes,int bits,byte[] buf);
  struct Info{public int icon,x,y;public IntPtr mask,color;}
  static IntPtr zero=IntPtr.Zero;
+ [DllImport(G)] static extern IntPtr CreateDIBSection(IntPtr d,int[] info,uint usage,out IntPtr bits,IntPtr section,uint offset);
+ [DllImport("kernel32.dll",EntryPoint="RtlMoveMemory")] static extern void CopyMemory(IntPtr to,IntPtr from,IntPtr bytes);
+ // One surface for the whole run, already in dc: a new system bitmap for every frame was slow.
+ IntPtr surface,surfaceBits;
+ bool Load(Bitmap image){
+ if(surface==zero){
+ surface=CreateDIBSection(dc,new[]{40,N,-N,1|32<<16,0,0,0,0,0,0,0},0,out surfaceBits,zero,0); // 32 bits, first row on top
+ if(surface==zero)return false;
+ SelectObject(dc,surface);}
+ var d=image.LockBits(new Rectangle(0,0,N,N),ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);
+ for(int y=0;y<N;y++)CopyMemory(new IntPtr(surfaceBits.ToInt64()+4L*N*y),new IntPtr(d.Scan0.ToInt64()+(long)d.Stride*y),(IntPtr)(4*N));
+ image.UnlockBits(d);return true;}
  static void Restore(){SystemParametersInfo(0x57,0,zero,0);}
  static bool Laser(){
  using(Bitmap b=new Bitmap(32,32,PixelFormat.Format32bppPArgb)){
@@ -262,6 +274,7 @@ class PokeCursor:Form {
  if(Math.Abs(det)<.001f)return;
  int l=Math.Max(0,(int)Math.Min(a.x,Math.Min(b.x,c.x))),r=Math.Min(W-1,(int)Math.Max(a.x,Math.Max(b.x,c.x)));
  int top=Math.Max(0,(int)Math.Min(a.y,Math.Min(b.y,c.y))),bottom=Math.Min(W-1,(int)Math.Max(a.y,Math.Max(b.y,c.y)));
+ Used(l,r,top,bottom);
  for(int y=top;y<=bottom;y++)for(int x=l,i=y*W+l;x<=r;x++,i++){
  float dx=x-a.x,dy=y-a.y,u=(dx*cy-dy*cx)/det,v=(dy*bx-dx*by)/det;
  if(u<-.0001f||v<-.0001f||u+v>1.0001f)continue;
@@ -568,8 +581,19 @@ class PokeCursor:Form {
  public V(float a,float b,float c){x=a;y=b;z=c;}
  }
  byte[] parts=new byte[W*W];byte part;
+ // The part of depth, pixels and parts written in this frame: all the rest is empty, so only this is cleared, smoothed and looked at.
+ int usedLeft=0,usedRight=W-1,usedTop=0,usedBottom=W-1;
+ static readonly float[] farRow=FarRow();
+ static float[] FarRow(){var a=new float[W];for(int i=0;i<W;i++)a[i]=-999;return a;}
+ void Used(int l,int r,int top,int bottom){
+ if(l>r||top>bottom)return;
+ if(l<usedLeft)usedLeft=l;if(r>usedRight)usedRight=r;if(top<usedTop)usedTop=top;if(bottom>usedBottom)usedBottom=bottom;}
+ void Wipe(){
+ int n=usedRight-usedLeft+1;
+ if(n>0)for(int y=usedTop;y<=usedBottom;y++){int i=y*W+usedLeft;Buffer.BlockCopy(farRow,0,depth,i*4,n*4);Array.Clear(pixels,i,n);Array.Clear(parts,i,n);}
+ usedLeft=usedTop=W;usedRight=usedBottom=-1;}
  void Edges(){
- for(int i=W*2;i<W*(W-2);i++){
+ for(int y=Math.Max(2,usedTop);y<=Math.Min(W-3,usedBottom);y++)for(int i=y*W+usedLeft,end=y*W+usedRight;i<=end;i++){
  if(parts[i]==0||pixels[i]==0||pixels[i]==(-16777216|eye))continue;
  for(int k=0;k<4;k++){
  int n=i+(k==0?-2:k==1?2:k==2?-2*W:2*W);
@@ -578,10 +602,16 @@ class PokeCursor:Form {
  }}}
  float pc=1,ps,tuck,sit,wash,wipe,lick;
  Channel sitC,washC,wipeC,lickC;
+ // Sine and cosine are worked out again only when the angle changes: World is called for every point of the model.
+ double yawOf=Double.NaN,rollOf=Double.NaN;float cYaw,sYaw,cRoll,sRoll;
+ void Angles(){
+ if(yaw!=yawOf){yawOf=yaw;cYaw=C(yaw);sYaw=S(yaw);}
+ if(roll!=rollOf){rollOf=roll;cRoll=C(roll);sRoll=S(roll);}}
  V World(float a,float b,float z){
+ Angles();
  float d=b*pc-(z-17)*ps;z=17+b*ps+(z-17)*pc;b=d;
- float xx=a*C(roll)-(z-17)*S(roll);
- return new V(xx*C(yaw)+b*S(yaw),b*C(yaw)-xx*S(yaw),17+a*S(roll)+(z-17)*C(roll)+lift);
+ float xx=a*cRoll-(z-17)*sRoll;
+ return new V(xx*cYaw+b*sYaw,b*cYaw-xx*sYaw,17+a*sRoll+(z-17)*cRoll+lift);
  }
   int skin;
  readonly string[] skinNames={"Nero originale","Bianco","Rosso tigrato","Siamese","Bianco e nero","Calico tricolore","Personalizzata"};
@@ -871,7 +901,7 @@ class PokeCursor:Form {
  V c=family==1?new V(0,3,9):family==4?new V(0,4,11):family==3?new V(0,2,10):new V(0,2,11.5f),d=Sub(p,c);
  float r=(float)Math.Sqrt(Dot(d,d))+.01f,R=BallR/size3,to=R*(.80f+.24f*(1-(float)Math.Exp(-r*1.5f/R)))+(mat>0?.35f:0);
  return Along(p,Sub(Along(new V(0,0,(17-mudZ)/size3),d,to/r),p),e);}
- void DrawMud(bool nap){
+ unsafe void DrawMud(bool nap){
  size3=family==4?1.36f:family>1?1.24f:1.35f;
  double age=t-stamp;
  double length=FxLength;float jet=dragging?0:Ease(age/.065)*(1-Ease((age-(length-.24))/.18));
@@ -921,25 +951,39 @@ class PokeCursor:Form {
  int face=nap||dizzy>.05||tuck>.5f||wash>.4||purring?2:lids>.45f||wary||fall>.5f?1:0,grin=jet>.2f?2:dragging?1:0,glow4=jet>.2f?1+(int)(t*16)%2:purring?1+(int)(t*7)%2:0;
  int expression=two?(nap||dizzy>.05||tuck>.5f||wash>.4||purring?2*64*256:fall>.5?3*64*256:jet>.2||wary?128:0):nap||dizzy>.05||tuck>.5f||fall>.5?2*64*256:wash>.4||purring?64*256+128:jet>.2?128:0;
  int farLegs=0;if(four&&tuck<.3f&&Math.Abs(S(yaw))>.3f){float zl=ProjectMud(bones[20].Apply(new V(4,0,8))).z,zr=ProjectMud(bones[20].Apply(new V(-4,0,8))).z;farLegs=zl<zr?1:2;}
- for(int i=0;i<tris.Length;i+=3){
- int ja=tris[i],jb=tris[i+1],jc=tris[i+2];
- V a=proj[ja],b=proj[jb],c=proj[jc];
- float bx=b.x-a.x,by=b.y-a.y,cx=c.x-a.x,cy=c.y-a.y,det=bx*cy-cx*by;
+ int corners=tris.Length,skinOffset=four?(model==8?262144:0):three?(model==6?393216:0):two?(model==4?262144:0):model==2?131072:0;
+ fixed(float* dep=depth)fixed(int* pix=pixels,page=tex)fixed(Vertex* ver=mesh)fixed(V* pro=proj)fixed(ushort* tri=tris)
+ for(int i=0;i<corners;i+=3){
+ V* a=pro+tri[i],b=pro+tri[i+1],c=pro+tri[i+2];
+ float ax=a->x,ay=a->y,bx=b->x-ax,by=b->y-ay,cx=c->x-ax,cy=c->y-ay,det=bx*cy-cx*by;
  if(Math.Abs(det)<.001f)continue;
- int l=Math.Max(0,(int)Math.Min(a.x,Math.Min(b.x,c.x))),r=Math.Min(W-1,(int)Math.Max(a.x,Math.Max(b.x,c.x)));
- int top=Math.Max(0,(int)Math.Min(a.y,Math.Min(b.y,c.y))),bottom=Math.Min(W-1,(int)Math.Max(a.y,Math.Max(b.y,c.y)));
- Vertex A=mesh[ja],B=mesh[jb],D=mesh[jc];
- if(farLegs>0&&A.mat==0&&FarLeg(A.a,farLegs)&&FarLeg(B.a,farLegs)&&FarLeg(D.a,farLegs)){A.u=B.u=D.u=204;A.v=B.v=D.v=20;}
- int offset=four?(model==8?262144:0)+A.mat*65536+(A.mat==0?0:16384*(A.mat==1?face:A.mat==2?grin:glow4)):three?(model==6?393216:0)+(A.mat==1?262144:A.mat==2?327680:0):two?(model==4?262144:0)+(A.mat==1?131072+expression:A.mat==2?196608+(jet>.2?128:0):0):(model==2?131072:0)+(A.mat==1?65536+expression:0);
- int wide=(two||three)&&A.mat==0?512:256,high=three&&A.mat==0?511:255;float over=A.mat>0&&!three?.15f:0;
- for(int y=top;y<=bottom;y++)for(int x=l,k=y*W+l;x<=r;x++,k++){
- float dx=x-a.x,dy=y-a.y,u=(dx*cy-dy*cx)/det,v=(dy*bx-dx*by)/det,w=1-u-v;
- if(u<-.0001f||v<-.0001f||w<-.0001f)continue;
- float z=a.z*w+b.z*u+c.z*v+over;
- if(z<=depth[k])continue;
- int tx=(int)(A.u*w+B.u*u+D.u*v)&(wide-1),ty=(int)(A.v*w+B.v*u+D.v*v)&high;
- pixels[k]=-16777216|tex[offset+ty*wide+tx];depth[k]=z;
- }}
+ int l=Math.Max(0,(int)Math.Min(ax,Math.Min(b->x,c->x))),r=Math.Min(W-1,(int)Math.Max(ax,Math.Max(b->x,c->x)));
+ int top=Math.Max(0,(int)Math.Min(ay,Math.Min(b->y,c->y))),bottom=Math.Min(W-1,(int)Math.Max(ay,Math.Max(b->y,c->y)));
+ Used(l,r,top,bottom);
+ Vertex* A=ver+tri[i],B=ver+tri[i+1],D=ver+tri[i+2];int mat=A->mat;
+ float au=A->u,bu=B->u,du=D->u,av=A->v,bv=B->v,dv=D->v,az=a->z,bz=b->z,cz=c->z;
+ if(farLegs>0&&mat==0&&FarLeg(A->a,farLegs)&&FarLeg(B->a,farLegs)&&FarLeg(D->a,farLegs)){au=bu=du=204;av=bv=dv=20;}
+ int offset=skinOffset+(four?mat*65536+(mat==0?0:16384*(mat==1?face:mat==2?grin:glow4)):three?(mat==1?262144:mat==2?327680:0):two?(mat==1?131072+expression:mat==2?196608+(jet>.2?128:0):0):mat==1?65536+expression:0);
+ int wide=(two||three)&&mat==0?512:256,high=three&&mat==0?511:255;float over=mat>0&&!three?.15f:0;
+ float sign=det<0?-1:1,size=Math.Abs(det),low=-.00011f*size,sum=1.00022f*size;
+ for(int y=top;y<=bottom;y++){
+ float dy=y-ay,ucx=dy*cx,vbx=dy*bx;bool inside=false;
+ for(int x=l,k=y*W+l;x<=r;x++,k++){
+ float dx=x-ax,un=dx*cy-ucx,vn=vbx-dx*by,us=un*sign,vs=vn*sign;
+ // Clearly outside: known before the divisions, which are the slow part.
+ if(us<low||vs<low){if(inside)break;continue;}
+ if(us+vs>sum)continue;
+ float u=un/det,v=vn/det;
+ // Along a row u and v only grow or only shrink: once out, out until the end.
+ if(u<-.0001f||v<-.0001f){if(inside)break;continue;}
+ float w=1-u-v;
+ if(w<-.0001f)continue;
+ inside=true;
+ float z=az*w+bz*u+cz*v+over;
+ if(z<=dep[k])continue;
+ int tx=(int)(au*w+bu*u+du*v)&(wide-1),ty=(int)(av*w+bv*u+dv*v)&high;
+ pix[k]=-16777216|page[offset+ty*wide+tx];dep[k]=z;
+ }}}
  if(tuck>.05f)ball(0,0,17,BallR*.90f*Ease(tuck)*Ease(tuck),Coat());}
  // The colour most of the body has: it closes the gaps between the parts gathered on the ball.
  int coat,coatOf=-1;
@@ -1390,90 +1434,108 @@ class PokeCursor:Form {
 
  void ball(float a,float b,float z,float radius,int color){sphere(World(a,b,z),radius,color);}
  bool sleeping;
- void sphere(V p,float radius,int color){
- float co=C(yaw),si=S(yaw),cr=C(roll),sr=S(roll); float scale=zoom*2, cx=N+p.x*scale,cy=N+(p.y*ca-p.z*sa+19)*scale,cz=(p.y*sa+p.z*ca)*scale,r=radius*scale;
- int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),bottom=Math.Min(W-1,(int)(cy+r));
-
- for(int y=Math.Max(0,(int)(cy-r));y<=bottom;y++){
+ unsafe void sphere(V p,float radius,int color){
+ float scale=zoom*2, cx=N+p.x*scale,cy=N+(p.y*ca-p.z*sa+19)*scale,cz=(p.y*sa+p.z*ca)*scale,r=radius*scale;
+ int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),top=Math.Max(0,(int)(cy-r)),bottom=Math.Min(W-1,(int)(cy+r));
+ Used(l,h,top,bottom);
+ fixed(float* dep=depth)fixed(int* pix=pixels)fixed(byte* par=parts)
+ for(int y=top;y<=bottom;y++){
  float dy=y-cy,rr=r*r-dy*dy;
- for(int x=l,i=y*W+l;x<=h;x++,i++){
+ if(rr<=0)continue;
+ float half=(float)Math.Sqrt(rr)+1;int from=Math.Max(l,(int)(cx-half)),to=Math.Min(h,(int)(cx+half)+1);
+ for(int x=from,i=y*W+from;x<=to;x++,i++){
  float dx=x-cx,d=rr-dx*dx;
  if(d<=0)continue;
  float dz=(float)Math.Sqrt(d),v=cz+dz;
- if(v<=depth[i])continue;
- depth[i]=v;parts[i]=part;
- pixels[i]=unchecked((int)0xff000000)|color;
+ if(v<=dep[i])continue;
+ dep[i]=v;par[i]=part;
+ pix[i]=unchecked((int)0xff000000)|color;
  }}}
 
- void oval3(float a,float b,float z,float w,float len,float height,int color){
+ unsafe void oval3(float a,float b,float z,float w,float len,float height,int color){
  V p=World(a,b,z);
- float co=C(yaw),si=S(yaw),cr=C(roll),sr=S(roll),scale=zoom*2;
+ float co=cYaw,si=sYaw,cr=cRoll,sr=sRoll,pc=this.pc,ps=this.ps,scale=zoom*2;
  float cx=N+p.x*scale,cy=N+(p.y*ca-p.z*sa+19)*scale,cz=(p.y*sa+p.z*ca)*scale,r=Math.Max(w,Math.Max(len,height))*scale;
- int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),bottom=Math.Min(W-1,(int)(cy+r));
+ int l=Math.Max(0,(int)(cx-r)),h=Math.Min(W-1,(int)(cx+r)),top=Math.Max(0,(int)(cy-r)),bottom=Math.Min(W-1,(int)(cy+r));
  float X=(-sa*si*cr+ca*sr)/w,Y=(sa*co*pc+(ca*cr+sa*si*sr)*ps)/len,Z=((ca*cr+sa*si*sr)*pc-sa*co*ps)/height,A=X*X+Y*Y+Z*Z;
- for(int y=Math.Max(0,(int)(cy-r));y<=bottom;y++){
+ // The outline on the screen is an ellipse, E*dx*dx+2*F*dx*dy+G*dy*dy=1: each row is looked at only there, plus a margin for the rounding.
+ double x1=co*cr/w,y1=(si*pc-co*sr*ps)/len,z1=(-co*sr*pc-si*ps)/height;
+ double x2=(-ca*si*cr-sa*sr)/w,y2=(ca*co*pc+(-sa*cr+ca*si*sr)*ps)/len,z2=((-sa*cr+ca*si*sr)*pc-ca*co*ps)/height;
+ double s1=x1*X+y1*Y+z1*Z,s2=x2*X+y2*Y+z2*Z,E=x1*x1+y1*y1+z1*z1-s1*s1/A,F=x1*x2+y1*y2+z1*z2-s1*s2/A,G=x2*x2+y2*y2+z2*z2-s2*s2/A;
+ bool head=color==-1,coat=part==0&&color==Fur&&w>6&&(skin==2||skin==4||skin==5),swirl=dizzy>.05&&fall<=.5&&t-crash>2.55;
+ int plain=unchecked((int)0xff000000)|color;
+ // No point of it comes nearer than this: where something nearer is already drawn there is nothing to work out.
+ double e1=X*w*w,e2=Y*len*len,e3=Z*height*height;float nearest=cz+(float)Math.Sqrt(e1*e1+e2*e2+e3*e3)*1.001f*scale+.1f;
+ fixed(float* dep=depth)fixed(int* pix=pixels)fixed(byte* par=parts)
+ for(int y=top;y<=bottom;y++){
  float dy=(y-cy)/scale;
- for(int x=l,i=y*W+l;x<=h;x++,i++){
- float dx=(x-cx)/scale,ax=dx*co-ca*dy*si;
- float xx=(ax*cr-sa*dy*sr)/w,yy=((dx*si+ca*dy*co)*pc+(-sa*dy*cr-ax*sr)*ps)/len,zz=((-sa*dy*cr-ax*sr)*pc-(dx*si+ca*dy*co)*ps)/height;
+ double most=F*dy*F*dy-E*(G*dy*dy-1.004);
+ if(most<0)continue;
+ double half=Math.Sqrt(most)/E,middle=-F*dy/E;
+ int from=Math.Max(l,(int)(cx+(middle-half)*scale)-1),to=Math.Min(h,(int)(cx+(middle+half)*scale)+2);
+ if(from>to)continue;
+ Used(from,to,y,y);
+ float k1=ca*dy*si,k2=sa*dy*sr,k3=ca*dy*co,k4=-sa*dy*cr;
+ for(int x=from,i=y*W+from;x<=to;x++,i++){
+ if(dep[i]>=nearest)continue;
+ float dx=(x-cx)/scale,ax=dx*co-k1,along=dx*si+k3,rise=k4-ax*sr;
+ float xx=(ax*cr-k2)/w,yy=(along*pc+rise*ps)/len,zz=(rise*pc-along*ps)/height;
  float B=xx*X+yy*Y+zz*Z,D=B*B-A*(xx*xx+yy*yy+zz*zz-1);
  if(D<0)continue;
  float q=((float)Math.Sqrt(D)-B)/A,v=cz+q*scale;
- if(v<=depth[i])continue;
- depth[i]=v;parts[i]=part;
- if(color==-1){
- float fx=(xx+q*X)*w,fy=(yy+q*Y)*height,fz=(zz+q*Z)*height; float ex=fx-(fx<0?-6.65f:6.65f),ey=.285f*fy-.95853f*fz;
- float d2=ex*ex+ey*ey;
- int c=Fur;
- ex=fx-(fx<0?-5:5);ey=(.14f+.145f*flinch)*fy-.99f*fz;d2=ex*ex+ey*ey;
- c=Face(fx,fy,fz,ex,ey); if(fy>0 && (dizzy>.05&&fall<=.5&&t-crash>2.55?Swirl(ex,ey,fx<0?-1:1):sleeping?Math.Abs(ex)<2.95f && Math.Abs(ey+1.15f-.23f*ex*ex)<.55f:d2<9+3.6f*flinch && d2>4.5f+2.25f*flinch))c=eye;
- pixels[i]=unchecked((int)0xff000000)|c;
- }else if(part==0 && color==Fur && w>6 && (skin==2||skin==4||skin==5)){pixels[i]=-16777216|Body(a+(xx+q*X)*w,b+(yy+q*Y)*len,z+(zz+q*Z)*height-19-bob);}else pixels[i]=unchecked((int)0xff000000)|color;
+ if(v<=dep[i])continue;
+ dep[i]=v;par[i]=part;
+ if(head){
+ float fx=(xx+q*X)*w,fy=(yy+q*Y)*height,fz=(zz+q*Z)*height;
+ float ex=fx-(fx<0?-5:5),ey=(.14f+.145f*flinch)*fy-.99f*fz,d2=ex*ex+ey*ey;
+ int c=Face(fx,fy,fz,ex,ey); if(fy>0 && (swirl?Swirl(ex,ey,fx<0?-1:1):sleeping?Math.Abs(ex)<2.95f && Math.Abs(ey+1.15f-.23f*ex*ex)<.55f:d2<9+3.6f*flinch && d2>4.5f+2.25f*flinch))c=eye;
+ pix[i]=unchecked((int)0xff000000)|c;
+ }else if(coat)pix[i]=-16777216|Body(a+(xx+q*X)*w,b+(yy+q*Y)*len,z+(zz+q*Z)*height-19-bob);
+ else pix[i]=plain;
  }}}
 
  double oldX,oldY;
  float gait,turn;
- int[] rows=new int[W*W];
- void Smooth(){
- int d=(int)(zoom*3.2f),size=2*d+1;
- for(int y=0;y<W;y++){
- int sum=0;
- for(int x=0,i=y*W;x<W;x++,i++){
- if(pixels[i]!=0)sum++;
- if(x>=size && pixels[i-size]!=0)sum--;
- if(x>=d)rows[i-d]=sum;}}
- for(int x=d;x<W-d;x++){
- int sum=0;
- for(int y=0,i=x;y<W;y++,i+=W){
- sum+=rows[i];if(y>=size)sum-=rows[i-size*W];
- if(y<size)continue;
- int k=i-d*W;
- if(sum*2<size*size)pixels[k]=0;
- else if(pixels[k]==0){int fill=-16777216|Fur;if(skin>0 && skin<6){for(int j=1;j<=d;j++){int n=j*W;if(depth[k-n]>-900){fill=pixels[k-n];break;}if(depth[k+n]>-900){fill=pixels[k+n];break;}if(depth[k-j]>-900){fill=pixels[k-j];break;}if(depth[k+j]>-900){fill=pixels[k+j];break;}}}pixels[k]=fill;}
- }}}
- // The part of the final image that holds the character and its white border: outside there is only the shadow, so the large window costs little.
- int boxLeft=0,boxRight=N,boxTop=0,boxBottom=N,shadeX,shadeY;
+ int[] rows=new int[W*W],columns=new int[W];
+ // Each point takes the side that more than half of the square around it is on. Row by row, and only where there is something.
+ unsafe void Smooth(){
+ int d=(int)(zoom*3.2f),size=2*d+1,l=Math.Max(d,usedLeft-d),r=Math.Min(W-d-1,usedRight+d),top=Math.Max(d+1,usedTop-d),bottom=Math.Min(W-1-d,usedBottom+d);
+ if(usedRight<usedLeft)return;
+ bool patched=skin>0&&skin<6;int coat=-16777216|Fur,first=usedTop,last=usedBottom;
+ Array.Clear(columns,0,W);
+ fixed(int* pix=pixels,row=rows,col=columns)fixed(float* dep=depth){
+ for(int y=first;y<=last;y++){
+ int* q=pix+y*W,o=row+y*W;int sum=0;
+ for(int x=l-d;x<l+d;x++)if(q[x]!=0)sum++;
+ for(int x=l;x<=r;x++){if(q[x+d]!=0)sum++;o[x]=sum;if(q[x-d]!=0)sum--;}}
+ for(int y=Math.Max(first,top-d);y<top+d&&y<=last;y++){int* o=row+y*W;for(int x=l;x<=r;x++)col[x]+=o[x];}
+ for(int y=top;y<=bottom;y++){
+ if(y+d>=first&&y+d<=last){int* o=row+(y+d)*W;for(int x=l;x<=r;x++)col[x]+=o[x];}
+ for(int x=l,k=y*W+l;x<=r;x++,k++){
+ if(col[x]*2<size*size)pix[k]=0;
+ else if(pix[k]==0){int fill=coat;if(patched){for(int j=1;j<=d;j++){int n=j*W;if(dep[k-n]>-900){fill=pix[k-n];break;}if(dep[k+n]>-900){fill=pix[k+n];break;}if(dep[k-j]>-900){fill=pix[k-j];break;}if(dep[k+j]>-900){fill=pix[k+j];break;}}}pix[k]=fill;}}
+ if(y-d>=first&&y-d<=last){int* o=row+(y-d)*W;for(int x=l;x<=r;x++)col[x]-=o[x];}
+ }}
+ Used(l,r,top,bottom);}
+ // For each row the first and the last point that are not empty: outside there is only the shadow, so the large window costs little.
+ int[] rowLeft=new int[W],rowRight=new int[W];bool nearSides;
  unsafe void Sketch(){
- int l=W,r=-1,top=W,low=-1;
- fixed(int* all=pixels)for(int y=0;y<W;y++){
- int* row=all+y*W;int a=0,b=W-1;
- while(a<W&&row[a]==0)a++;
- if(a==W)continue;
+ int l=W,r=-1;
+ for(int y=0;y<W;y++){rowLeft[y]=W;rowRight[y]=-1;}
+ fixed(int* all=pixels)for(int y=usedTop;y<=usedBottom;y++){
+ int* row=all+y*W;int a=usedLeft,b=usedRight;
+ while(a<=b&&row[a]==0)a++;
+ if(a>b)continue;
  while(row[b]==0)b--;
- l=Math.Min(l,a);r=Math.Max(r,b);if(top==W)top=y;low=y;}
+ rowLeft[y]=a;rowRight[y]=b;l=Math.Min(l,a);r=Math.Max(r,b);}
  // The border is looked for up to 6 points away without stopping at the sides: near them everything is looked at.
- if(r>=0&&(l<8||r>=W-8)){l=0;r=W-1;top-=1;low+=1;}
- boxLeft=Math.Max(0,(l-6)/2);boxRight=Math.Min(N,(r+6)/2+1);boxTop=Math.Max(0,(top-6)/2);boxBottom=Math.Min(N,(low+6)/2+1);
- shadeX=(int)(20*zoom)+1;shadeY=(int)(8.1f*zoom)+1;}
- // True for a transparent point; skips the rest of an empty row too.
- unsafe bool Empty(int j,ref int i,int* dst){
- bool body=j>=boxTop&&j<boxBottom,shade=Math.Abs(j-Mid-20*zoom)<=shadeY;
- if(!body&&!shade){for(;i<N;i++)dst[j*N+i]=0;return true;}
- if(body&&i>=boxLeft&&i<boxRight||shade&&Math.Abs(i-Mid)<=shadeX)return false;
- dst[j*N+i]=0;return true;}
+ nearSides=r>=0&&(l<8||r>=W-8);}
+ // An empty point near the character belongs to its white border.
+ static unsafe int Border(int* all,int m,int border){
+ int* q=all+m;
+ return m>W*6&&m<W*(W-6)&&(q[-6]!=0||q[6]!=0||q[-W*6]!=0||q[W*6]!=0||q[-4-W*4]!=0||q[4-W*4]!=0||q[-4+W*4]!=0||q[4+W*4]!=0)?border:0;}
  unsafe void Render(){
- for(int i=0;i<depth.Length;i++){depth[i]=-999;pixels[i]=0;parts[i]=0;}
- 
+ Wipe();
  float run=gait;
  bool nap=doze>.74f;
  Stance();
@@ -1612,16 +1674,27 @@ class PokeCursor:Form {
  var bits=frame.LockBits(new Rectangle(0,0,N,N),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
  int* dst=(int*)bits.Scan0;
  Sketch();
- for(int j=0;j<N;j++)for(int i=0;i<N;i++){
- if(Empty(j,ref i,dst))continue;
- int k=2*j*W+i*2;
- int r=0,g=0,b=0,n=0;
- for(int l=0;l<4;l++){
- int m=k+(l&1)+(l>>1)*W,c=pixels[m];
- if(c==0 && m>W*6 && m<W*(W-6) && (pixels[m-6]!=0||pixels[m+6]!=0||pixels[m-W*6]!=0||pixels[m+W*6]!=0||pixels[m-4-W*4]!=0||pixels[m+4-W*4]!=0||pixels[m-4+W*4]!=0||pixels[m+4+W*4]!=0))c=-16777216|(model>0?0xffffff:rim);
- if(c!=0){n++;r+=c>>16&255;g+=c>>8&255;b+=c&255;}}
- if(n==0){float X=(i-Mid)/zoom,Y=(j-Mid)/zoom-20;float v=Math.Max(0,1-X*X/390-Y*Y/65);dst[j*N+i]=(int)(46*Math.Max(0,Math.Min(1,(v-.30f-lift*.006f)*9*zoom))/(1+Math.Max(0,lift)*.05f))<<24;continue;} dst[j*N+i]=(n*255/4)<<24|(r/4)<<16|(g/4)<<8|b/4;
- }
+ int border=-16777216|(model>0?0xffffff:rim);
+ int shadeX=(int)(20*zoom)+1,shadeY=(int)(8.1f*zoom)+1;
+ fixed(int* all=pixels)for(int j=0;j<N;j++){
+ int* line=dst+j*N;
+ for(int i=0;i<N;i++)line[i]=0;
+ if(Math.Abs(j-Mid-20*zoom)<=shadeY)for(int i=Mid-shadeX;i<=Mid+shadeX;i++){
+ float X=(i-Mid)/zoom,Y=(j-Mid)/zoom-20;float v=Math.Max(0,1-X*X/390-Y*Y/65);line[i]=(int)(46*Math.Max(0,Math.Min(1,(v-.30f-lift*.006f)*9*zoom))/(1+Math.Max(0,lift)*.05f))<<24;}
+ // What these two rows and the six above and below reach: further out there is not even the border.
+ int a=W,z=-1;
+ if(nearSides){a=0;z=W-1;}
+ else{
+ for(int y=Math.Max(0,2*j-6);y<=Math.Min(W-1,2*j+7);y++){if(rowLeft[y]<a)a=rowLeft[y];if(rowRight[y]>z)z=rowRight[y];}
+ if(z<0)continue;}
+ for(int i=Math.Max(0,(a-7)/2),end=Math.Min(N-1,(z+6)/2);i<=end;i++){
+ int k=2*j*W+i*2,n=0,c0=all[k],c1=all[k+1],c2=all[k+W],c3=all[k+W+1];
+ if(c0==0)c0=Border(all,k,border);if(c1==0)c1=Border(all,k+1,border);if(c2==0)c2=Border(all,k+W,border);if(c3==0)c3=Border(all,k+W+1,border);
+ if(c0!=0)n++;if(c1!=0)n++;if(c2!=0)n++;if(c3!=0)n++;
+ if(n==0)continue;
+ int r=(c0>>16&255)+(c1>>16&255)+(c2>>16&255)+(c3>>16&255),g=(c0>>8&255)+(c1>>8&255)+(c2>>8&255)+(c3>>8&255),b=(c0&255)+(c1&255)+(c2&255)+(c3&255);
+ line[i]=(n*255/4)<<24|(r/4)<<16|(g/4)<<8|b/4;
+ }}
  frame.UnlockBits(bits);Symbols(nap);if(model==0)Impact();else{Water();Cuddle();}Speak(frameTime);
  }
  double screenX,screenY;double frameTime=.016;
@@ -2226,12 +2299,10 @@ class PokeCursor:Form {
  Listen();
  Step(p,k,dt,loading);
  timer.Interval=!Speaking&&doze>.998f&&rest>5.5?40:15;
- IntPtr b=Compose().GetHbitmap(Color.FromArgb(0)),old=SelectObject(dc,b);
+ bool ok=Load(Compose());
  Point pos=new Point((int)Math.Round(screenX)-Mid,(int)Math.Round(screenY)-Mid),o=Point.Empty;
  Size size=new Size(N,N);int blend=0x1ff0000;
- bool ok=UpdateLayeredWindow(Handle,zero,ref pos,ref size,dc,ref o,0,ref blend,2);
- SelectObject(dc,old);DeleteObject(b);
- if(!ok)Close();
+ if(!ok||!UpdateLayeredWindow(Handle,zero,ref pos,ref size,dc,ref o,0,ref blend,2))Close();
  }
  protected override void OnShown(EventArgs e){
  base.OnShown(e);prev=Cursor.Position;oldX=x=prev.X-48;oldY=y=prev.Y;

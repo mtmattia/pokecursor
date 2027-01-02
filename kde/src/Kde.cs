@@ -155,11 +155,29 @@ partial class PokeCursor {
  bool Present(Bitmap image,Point pos){
  if(display==zero&&!CreatePetWindow())return false;
  XMoveWindow(display,window,pos.X,pos.Y);
- if(!mapped&&wanted){XMapRaised(display,window);mapped=true;}
+ if(!mapped&&wanted){XMapRaised(display,window);mapped=true;sentFrames=0;}
+ int l,top,w,h;
+ if(Changed(image.Pixels(),out l,out top,out w,out h)){
  IntPtr im=XCreateImage(display,visual.visual,32,2,0,image.Pixels(),N,N,32,4*N);
- XPutImage(display,window,gc,im,0,0,0,0,N,N);
- XFree(im); // solo la struttura: i pixel restano della Bitmap
+ XPutImage(display,window,gc,im,l,top,l,top,(uint)w,(uint)h);
+ XFree(im);} // solo la struttura: i pixel restano della Bitmap
  XFlush(display);return true;}
+ // Si manda solo il rettangolo cambiato dal fotogramma prima; tutto intero dopo che la finestra e' apparsa e ogni tanto, per sicurezza.
+ readonly int[] sentImage=new int[N*N];int sentFrames;
+ unsafe bool Changed(IntPtr pixels,out int l,out int top,out int w,out int h){
+ var now=new ReadOnlySpan<int>((void*)pixels,N*N);var was=new Span<int>(sentImage);
+ l=top=0;w=h=N;
+ if(sentFrames++%120==0){now.CopyTo(was);return true;}
+ while(top<N&&now.Slice(top*N,N).SequenceEqual(was.Slice(top*N,N)))top++;
+ if(top==N)return false;
+ int bottom=N-1,right=-1;l=N;
+ while(now.Slice(bottom*N,N).SequenceEqual(was.Slice(bottom*N,N)))bottom--;
+ for(int y=top;y<=bottom;y++){
+ var a=now.Slice(y*N,N);var b=was.Slice(y*N,N);
+ int first=a.CommonPrefixLength(b);if(first==N)continue;
+ l=Math.Min(l,first);int last=N-1;while(a[last]==b[last])last--;
+ right=Math.Max(right,last);a.Slice(first,last-first+1).CopyTo(b.Slice(first));}
+ w=right-l+1;h=bottom-top+1;return true;}
  void FreePlatform(){if(display!=zero){XCloseDisplay(display);display=zero;}}
  protected override void OnFrame(){PumpInput();}
 }
