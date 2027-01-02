@@ -42,9 +42,17 @@ Au début il n'y a que le chat, car le programme ne contient pas de modèles. Po
 
 Le programme n'a pas de signature numérique, Windows peut donc afficher un avertissement. Si vous préférez, vous pouvez le compiler vous-même comme expliqué ci-dessous.
 
+## Mac avec puce Intel : programme prêt à l'emploi
+
+Téléchargez le zip pour Mac Intel depuis la [dernière version](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 ou ultérieur), extrayez-le et ouvrez `PokeCursor` : il n'y a rien à installer. L'icône se trouve dans la barre des menus, en haut à droite.
+
+L'application n'est pas signée avec un compte Apple : si macOS la bloque, allez dans **Réglages Système → Confidentialité et sécurité** et choisissez **Ouvrir quand même**. Pour que les pattes bougent quand vous écrivez, il faut aussi l'autorisation **Surveillance de l'entrée**.
+
+Vos fichiers `.bin` vont dans le dossier `modelli` qui se trouve à côté. Si les personnages n'apparaissent pas dans le menu, mettez-les dans `~/Library/Application Support/PokeCursor/modelli`.
+
 ## Compiler le programme
 
-Il n'y a pas de programme prêt à l'emploi pour Mac et Linux : il faut le compiler sur votre ordinateur.
+Il n'y a pas de programme prêt à l'emploi pour les Mac avec puce Apple ni pour Linux : il faut le compiler sur votre ordinateur.
 
 ### 1. Télécharger le code
 
@@ -89,7 +97,7 @@ Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download) et Python 3 avec
    python3 mac.py
    ```
 
-2. Compilez les deux versions (`bundle.py` a besoin des deux) :
+2. Compilez les deux versions, ou seulement celle de votre Mac :
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download) et Python 3 avec
 
 L'application n'est pas signée avec un compte Apple : si macOS la bloque, allez dans **Réglages Système → Confidentialité et sécurité** et choisissez **Ouvrir quand même**. Pour que les pattes bougent quand vous écrivez, il faut aussi l'autorisation **Surveillance de l'entrée**.
 
-La version Mac n'a pas encore été essayée sur un vrai Mac.
+La version Intel a été essayée sur un vrai Mac avec macOS 13. Celle pour puce Apple n'a pas encore été essayée.
 
 ### 3c. Linux avec KDE
 

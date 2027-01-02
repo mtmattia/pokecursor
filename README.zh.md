@@ -42,9 +42,17 @@
 
 程序没有数字签名，因此 Windows 可能会显示警告。如果你愿意，也可以按下面的说明自己编译。
 
+## Intel 芯片的 Mac：现成的程序
+
+从[最新版本](https://github.com/mtmattia/pokecursor/releases/latest)下载 Mac Intel 的 zip（macOS 12 或更高版本），解压后打开 `PokeCursor`：无需安装。图标在屏幕右上角的菜单栏中。
+
+该应用没有使用 Apple 账户签名：如果 macOS 阻止它，请前往**系统设置 → 隐私与安全性**，选择**仍要打开**。要让爪子在你打字时动起来，还需要**输入监控**权限。
+
+你的 `.bin` 文件放进旁边的 `modelli` 文件夹。如果角色没有出现在菜单中，请把它们放到 `~/Library/Application Support/PokeCursor/modelli`。
+
 ## 如何编译程序
 
-Mac 和 Linux 没有现成的程序：需要在自己的电脑上编译。
+Apple 芯片的 Mac 和 Linux 没有现成的程序：需要在自己的电脑上编译。
 
 ### 1. 下载代码
 
@@ -89,7 +97,7 @@ Mac 和 Linux 没有现成的程序：需要在自己的电脑上编译。
    python3 mac.py
    ```
 
-2. 编译两个版本（`bundle.py` 两个都需要）：
+2. 编译两个版本，或只编译适合你的 Mac 的版本：
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ Mac 和 Linux 没有现成的程序：需要在自己的电脑上编译。
 
 该应用没有使用 Apple 账户签名：如果 macOS 阻止它，请前往**系统设置 → 隐私与安全性**，选择**仍要打开**。要让爪子在你打字时动起来，还需要**输入监控**权限。
 
-Mac 版本尚未在真正的 Mac 上试过。
+Intel 版本已在装有 macOS 13 的真正 Mac 上试过。Apple 芯片版本尚未试过。
 
 ### 3c. 使用 KDE 的 Linux
 

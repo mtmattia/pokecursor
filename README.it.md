@@ -42,9 +42,17 @@ All'inizio c'è solo il gatto, perché nel programma non ci sono modelli. Per ag
 
 Il programma non ha una firma digitale, quindi Windows potrebbe mostrare un avviso. Se preferisci, puoi compilarlo da solo come spiegato qui sotto.
 
+## Mac con chip Intel: programma pronto
+
+Scarica lo zip per Mac Intel dall'[ultima versione](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 o successivo), estrailo e apri `PokeCursor`: non va installato. L'icona è nella barra dei menu, in alto a destra.
+
+L'app non è firmata con un account Apple: se macOS la blocca, vai in **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**. Per far muovere le zampe quando scrivi serve anche il permesso **Monitoraggio input**.
+
+I tuoi `.bin` vanno nella cartella `modelli` che trovi accanto. Se i personaggi non compaiono nel menu, mettili in `~/Library/Application Support/PokeCursor/modelli`.
+
 ## Come compilare il programma
 
-Per Mac e Linux non c'è un programma pronto: va compilato sul proprio computer.
+Per i Mac con chip Apple e per Linux non c'è un programma pronto: va compilato sul proprio computer.
 
 ### 1. Scaricare il codice
 
@@ -89,7 +97,7 @@ Servono [.NET 10 SDK](https://dotnet.microsoft.com/download) e Python 3 con Pill
    python3 mac.py
    ```
 
-2. Compila le due versioni (`bundle.py` le richiede entrambe):
+2. Compila le due versioni, o solo quella per il tuo Mac:
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ Servono [.NET 10 SDK](https://dotnet.microsoft.com/download) e Python 3 con Pill
 
 L'app non è firmata con un account Apple: se macOS la blocca, vai in **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**. Per far muovere le zampe quando scrivi serve anche il permesso **Monitoraggio input**.
 
-La versione Mac non è ancora stata provata su un Mac vero.
+La versione Intel è stata provata su un Mac vero con macOS 13. Quella per chip Apple non è ancora stata provata.
 
 ### 3c. Linux con KDE
 
