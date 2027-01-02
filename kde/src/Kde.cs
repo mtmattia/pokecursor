@@ -28,13 +28,20 @@ partial class PokeCursor {
  if(CanCarry)unsureAt=t;
  return leftMoved&&t-unsureAt>.12;} // il tempo che KWin dica se si muove una finestra
 
+ // Le lingue preferite, nell'ordine di gettext: LANGUAGE (un elenco, ignorato se la lingua e' "C"), poi LC_ALL, LC_MESSAGES, LANG.
+ static IEnumerable<string> Preferred(){
+ string main="";
+ foreach(string v in new[]{"LC_ALL","LC_MESSAGES","LANG"}){main=Environment.GetEnvironmentVariable(v)??"";if(main!="")break;}
+ if(main!=""&&main!="C"&&main!="POSIX"&&!main.StartsWith("C."))foreach(string one in (Environment.GetEnvironmentVariable("LANGUAGE")??"").Split(':'))if(one!="")yield return one;
+ yield return main;}
+
  // Avvio automatico.
  static string StartFile{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"autostart","pokecursor.desktop");}}
  static string StartExec{get{return "Exec=\""+Application.ExecutablePath+"\"";}}
  bool AutoStart(){return File.Exists(StartFile)&&Array.IndexOf(File.ReadAllLines(StartFile),StartExec)>=0;}
  void ToggleAutoStart(){
  if(AutoStart()){File.Delete(StartFile);return;}
- if(File.Exists(StartFile))throw new IOException("Esiste un altro avvio automatico: "+StartFile);
+ if(File.Exists(StartFile))throw new IOException(L("Esiste un altro avvio automatico: ")+StartFile);
  Directory.CreateDirectory(Path.GetDirectoryName(StartFile));
  File.WriteAllLines(StartFile,new[]{"[Desktop Entry]","Type=Application","Name=PokeCursor",StartExec,"Icon="+Path.Combine(Application.StartupPath,"icona.png"),"X-KDE-autostart-phase=2"});}
 
@@ -103,7 +110,7 @@ partial class PokeCursor {
  int ext=Extended(code);
  if(ext!=0)KeyEvent(ext,true,value!=0,Key+code);else if(code<=88)KeyEvent(code,false,value!=0,Key+code);}
  static string shownNote="";
- static string noteText(){return blocked&&open.IsEmpty?"Clic e tasti spenti: serve il gruppo input":open.IsEmpty?"Nessun mouse o tastiera":"Clic e tasti collegati";}
+ static string noteText(){return blocked&&open.IsEmpty?L("Clic e tasti spenti: serve il gruppo input"):open.IsEmpty?L("Nessun mouse o tastiera"):L("Clic e tasti collegati");}
  void AddInputNote(){
  var note=new ToolStripMenuItem(noteText()){Enabled=false};
  menu.Opening+=delegate{note.Text=noteText();};menu.Items.Add(note);}
