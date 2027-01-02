@@ -20,7 +20,7 @@ Si buscabas un **cat cursor** o un **nyan cursor**, es decir, un gatito que pers
 El programa solo incluye el gato: los demás son ejemplos de personajes añadidos aparte, consulta la [guía de modelos](GUIDA-MODELLI.md) (en italiano).
 
 - Camina, corre, se sienta, se lava y duerme cuando el ratón está quieto.
-- Hay un gato, con seis pelajes y uno para colorear a tu gusto (menú **Skin**). Da un zarpazo donde haces clic y, si estás lejos, llega corriendo. Si acercas despacio el puntero, se echa un poco hacia atrás; si luego dejas quieto el ratón, viene a olisquearlo, se frota contra él y ronronea. El sonido se apaga en **Suono delle fusa** (sonido del ronroneo).
+- Hay un gato, con seis pelajes y uno para colorear a tu gusto (menú **Pelaje**). Da un zarpazo donde haces clic y, si estás lejos, llega corriendo. Si acercas despacio el puntero, se echa un poco hacia atrás; si luego dejas quieto el ratón, viene a olisquearlo, se frota contra él y ronronea. El sonido se apaga en **Sonido del ronroneo**.
 - Mueve un poco el puntero de un lado a otro para acariciarlo: el gato ronronea y los demás se alegran con un corazoncito.
 - Clic izquierdo, derecho y central: un efecto distinto para cada personaje. Con la rueda se hace una bola.
 - Cuando escribes, se va a la esquina y teclea en un pequeño teclado.
@@ -30,7 +30,7 @@ El programa solo incluye el gato: los demás son ejemplos de personajes añadido
 
 - Puedes añadir **tus propios personajes** sin recompilar: consulta la [guía de modelos](GUIDA-MODELLI.md) (en italiano).
 
-El personaje, el tamaño y las aplicaciones en las que ocultarlo se eligen desde el icono situado junto al reloj. Los menús están en italiano: aquí se da la traducción entre paréntesis.
+El personaje, el tamaño y las aplicaciones en las que ocultarlo se eligen desde el icono situado junto al reloj. Los menús están en siete idiomas: siguen el idioma del ordenador o el que elijas en **Idioma**. En el programa para Windows ya preparado, hasta la versión 1.1.2, están solo en italiano.
 
 Las teclas solo sirven para mover las patas: se quedan en la memoria y no se guardan ni se envían.
 
@@ -75,7 +75,7 @@ No hace falta instalar nada: se usa el compilador de .NET Framework 4, ya presen
    powershell -ExecutionPolicy Bypass -File compila.ps1
    ```
 
-3. Cuando aparezca `Fatto: PokeCursor.exe` (hecho), abre `PokeCursor.exe`. El icono está junto al reloj: desde ahí eliges el personaje y el tamaño, o **Esci** (salir).
+3. Cuando aparezca `Fatto: PokeCursor.exe` (hecho), abre `PokeCursor.exe`. El icono está junto al reloj: desde ahí eliges el personaje y el tamaño, o **Salir**.
 
 Si la compilación no consigue escribir `PokeCursor.exe`, cierra antes el programa que ya está abierto.
 
@@ -148,7 +148,7 @@ Necesitas **KDE Plasma 6 en una sesión Wayland**. Está probado en CachyOS (Arc
 
    El icono está junto al reloj: desde ahí eliges el personaje y el tamaño. El menú indica también si los clics y las teclas están conectados.
 
-**Para cerrarlo**, elige **Esci** (salir) en el menú del icono, o pulsa Ctrl+C en el terminal desde el que lo iniciaste. Para que arranque solo está la opción **Avvia con KDE** (iniciar con KDE), desactivada al principio. No muevas la carpeta `kde/bin` después de activarla.
+**Para cerrarlo**, elige **Salir** en el menú del icono, o pulsa Ctrl+C en el terminal desde el que lo iniciaste. Para que arranque solo está la opción **Iniciar con KDE**, desactivada al principio. No muevas la carpeta `kde/bin` después de activarla.
 
 **Para quitar el permiso**, seguido de un reinicio:
 

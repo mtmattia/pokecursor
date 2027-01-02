@@ -20,7 +20,7 @@ If you were looking for a **cat cursor** or a **nyan cursor**, a kitten that cha
 Only the cat comes with the program: the others are examples of characters added separately, see the [model guide](GUIDA-MODELLI.md) (in Italian).
 
 - It walks, runs, sits, washes itself and sleeps when the mouse stays still.
-- There is a cat, with six coats and one you can colour as you like (**Skin** menu). It swats where you click and, if you are far away, comes running. If you bring the pointer close slowly it draws back a little; then, if you keep the mouse still, it comes to sniff it, rubs against it and purrs. The sound can be turned off with **Suono delle fusa** (purring sound).
+- There is a cat, with six coats and one you can colour as you like (**Skin** menu). It swats where you click and, if you are far away, comes running. If you bring the pointer close slowly it draws back a little; then, if you keep the mouse still, it comes to sniff it, rubs against it and purrs. The sound can be turned off with **Purring sound**.
 - Move the pointer gently back and forth to pet it: the cat purrs, the others are delighted and show a little heart.
 - Left, right and middle click: a different effect for each character. The wheel rolls it up into a ball.
 - When you type, it goes to the corner and taps on a tiny keyboard.
@@ -30,7 +30,7 @@ Only the cat comes with the program: the others are examples of characters added
 
 - You can add **your own characters** without recompiling: see the [model guide](GUIDA-MODELLI.md) (in Italian).
 
-The character, its size and the apps in which to hide it are chosen from the icon near the clock. The menus are in Italian: the translations are given here in brackets.
+The character, its size and the apps in which to hide it are chosen from the icon near the clock. The menus are in seven languages: they follow the language of the computer, or the one you choose under **Language**. The ready-made Windows program up to version 1.1.2 has them only in Italian.
 
 Your keystrokes are only used to move the paws: they stay in memory and are never saved or sent.
 
@@ -75,7 +75,7 @@ Nothing to install: it uses the .NET Framework 4 compiler already present in 64-
    powershell -ExecutionPolicy Bypass -File compila.ps1
    ```
 
-3. When `Fatto: PokeCursor.exe` (done) appears, open `PokeCursor.exe`. The icon is near the clock: from there you choose the character and size, or **Esci** (quit).
+3. When `Fatto: PokeCursor.exe` (done) appears, open `PokeCursor.exe`. The icon is near the clock: from there you choose the character and size, or **Quit**.
 
 If the compiler cannot write `PokeCursor.exe`, first close the program if it is already running.
 
@@ -148,7 +148,7 @@ You need **KDE Plasma 6 in a Wayland session**. It has been tested on CachyOS (A
 
    The icon is near the clock: from there you choose the character and size. The menu also says whether clicks and keys are connected.
 
-**To close it**, choose **Esci** (quit) from the icon's menu, or press Ctrl+C in the terminal you started it from. To have it start by itself there is the **Avvia con KDE** (start with KDE) item, off at first. Do not move the `kde/bin` folder after turning it on.
+**To close it**, choose **Quit** from the icon's menu, or press Ctrl+C in the terminal you started it from. To have it start by itself there is the **Start with KDE** item, off at first. Do not move the `kde/bin` folder after turning it on.
 
 **To remove the permission**, followed by a restart:
 

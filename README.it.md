@@ -30,7 +30,7 @@ Nel programma c'è solo il gatto: gli altri sono esempi di personaggi aggiunti a
 
 - Puoi aggiungere **personaggi tuoi**, senza ricompilare: vedi la [guida ai modelli](GUIDA-MODELLI.md).
 
-Personaggio, dimensioni e app in cui nasconderlo si scelgono dall'icona vicino all'orologio.
+Personaggio, dimensioni e app in cui nasconderlo si scelgono dall'icona vicino all'orologio. I menu sono in sette lingue: seguono quella del computer, oppure quella che scegli da **Lingua**. Nel programma pronto per Windows, fino alla versione 1.1.2, sono solo in italiano.
 
 I tasti servono solo a muovere le zampe: restano in memoria, non vengono salvati né inviati.
 
