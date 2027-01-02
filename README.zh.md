@@ -46,9 +46,14 @@
 
 从[最新版本](https://github.com/mtmattia/pokecursor/releases/latest)下载 Mac Intel 的 zip（macOS 12 或更高版本），解压后打开 `PokeCursor`：无需安装。图标在屏幕右上角的菜单栏中。
 
-该应用没有使用 Apple 账户签名：如果 macOS 阻止它，请前往**系统设置 → 隐私与安全性**，选择**仍要打开**。要让爪子在你打字时动起来，还需要**输入监控**权限。
+该应用没有使用 Apple 账户签名：如果 macOS 阻止它，请前往**系统设置 → 隐私与安全性**，选择**仍要打开**。
 
-你的 `.bin` 文件放进旁边的 `modelli` 文件夹。如果角色没有出现在菜单中，请把它们放到 `~/Library/Application Support/PokeCursor/modelli`。
+**权限。** 在 Mac 上，有些功能需要你在**系统设置 → 隐私与安全性**中允许后才能使用：
+
+- **输入监控**：让爪子在你打字时动起来。开启后请退出 PokeCursor 再重新打开。更新版本后，可能需要把它从列表中移除并重新添加。
+- **文件与文件夹**：如果 PokeCursor 放在“下载”、“桌面”或“文稿”中，macOS 可能会请求访问该文件夹。读取 `modelli` 中的角色需要此权限。
+
+你的 `.bin` 文件放进旁边的 `modelli` 文件夹。也可以把它们放到 `~/Library/Application Support/PokeCursor/modelli`。
 
 ## 如何编译程序
 

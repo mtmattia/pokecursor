@@ -184,7 +184,22 @@ static unsafe class Mac{
 
  // ---- Start at login: a small file in the user's own LaunchAgents.
  static string Agent{get{return Path.Combine(home,"Library","LaunchAgents","io.github.mtmattia.pokecursor.plist");}}
- public static string Bundle{get{string d=Path.GetDirectoryName(Environment.ProcessPath);return Path.GetFullPath(Path.Combine(d,"..",".."));}}
+ // The .app that is running. macOS starts a downloaded app that Apple has not signed from a temporary copy, so this may not be where the user keeps it.
+ static string Running{get{string d=Path.GetDirectoryName(Environment.ProcessPath);return Path.GetFullPath(Path.Combine(d,"..",".."));}}
+ // The .app where the user put it: next to it is the "modelli" folder, and this is the one to open at login.
+ static string bundle;public static string Bundle{get{return bundle??(bundle=Original(Running));}}
+ const string SEC="/System/Library/Frameworks/Security.framework/Security";
+ [DllImport(SEC)] static extern byte SecTranslocateIsTranslocatedURL(IntPtr url,out byte yes,IntPtr error);
+ [DllImport(SEC)] static extern IntPtr SecTranslocateCreateOriginalPathForURL(IntPtr url,IntPtr error);
+ static string Original(string path){
+  IntPtr pool=objc_autoreleasePoolPush();
+  try{
+   IntPtr url=Do(Cls("NSURL"),"fileURLWithPath:",Str(path));byte yes;
+   if(SecTranslocateIsTranslocatedURL(url,out yes,IntPtr.Zero)==0||yes==0)return path;
+   IntPtr o=SecTranslocateCreateOriginalPathForURL(url,IntPtr.Zero);if(o==IntPtr.Zero)return path;
+   string real=Text(Do(o,"path"));CFRelease(o);return String.IsNullOrEmpty(real)?path:real.TrimEnd('/');
+  }catch(Exception x){Log("posizione: "+x.Message);return path;}
+  finally{objc_autoreleasePoolPop(pool);}}
  public static bool AutoStart{get{return File.Exists(Agent)&&File.ReadAllText(Agent).Contains("<string>"+System.Security.SecurityElement.Escape(Bundle)+"</string>");}
   set{if(!value){File.Delete(Agent);return;}Directory.CreateDirectory(Path.GetDirectoryName(Agent));
    File.WriteAllText(Agent,"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>io.github.mtmattia.pokecursor</string>\n<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>"+System.Security.SecurityElement.Escape(Bundle)+"</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n");}}
@@ -268,11 +283,11 @@ static unsafe class Mac{
   Screen.FromPoint(Point.Empty);
   m.Begin();
   status=Do(MsgD(Do(Cls("NSStatusBar"),"systemStatusBar"),Sel("statusItemWithLength:"),-1),"retain");
-  IntPtr button=Do(status,"button"),icon=Do(Do(Cls("NSImage"),"alloc"),"initWithContentsOfFile:",Str(Path.Combine(Bundle,"Contents","Resources","PokeCursor.icns")));
+  IntPtr button=Do(status,"button"),icon=Do(Do(Cls("NSImage"),"alloc"),"initWithContentsOfFile:",Str(Path.Combine(Running,"Contents","Resources","PokeCursor.icns")));
   if(icon!=IntPtr.Zero){MsgP(icon,Sel("setSize:"),new P2{x=18,y=18});Do(button,"setImage:",icon);}else Do(button,"setTitle:",Str("PokeCursor"));
   menuObj=NewMenu();Do(menuObj,"setDelegate:",target);Do(status,"setMenu:",menuObj);
   Show(true);Every(16);
   Log("Avvio "+RuntimeInformation.ProcessArchitecture+", "+RuntimeInformation.OSDescription+", schermi "+Screen.AllScreens.Length);
-  if(test)new System.Threading.Timer(delegate{Console.WriteLine("Finestra="+(window!=IntPtr.Zero)+" Menu="+(status!=IntPtr.Zero)+" Tastiera="+KeysAllowed+" Rotella="+(wheelTap!=IntPtr.Zero)+" Fotogrammi="+m.Frames+" X="+m.PosX+" Y="+m.PosY);Environment.Exit(0);},null,4000,-1);
+  if(test)new System.Threading.Timer(delegate{Console.WriteLine("Finestra="+(window!=IntPtr.Zero)+" Menu="+(status!=IntPtr.Zero)+" Tastiera="+KeysAllowed+" Rotella="+(wheelTap!=IntPtr.Zero)+" Fotogrammi="+m.Frames+" X="+m.PosX+" Y="+m.PosY+" App="+Bundle+" Aperta="+Running);Environment.Exit(0);},null,4000,-1);
   Do(app,"run");}
 }

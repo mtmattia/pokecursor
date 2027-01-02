@@ -46,9 +46,14 @@ Il programma non ha una firma digitale, quindi Windows potrebbe mostrare un avvi
 
 Scarica lo zip per Mac Intel dall'[ultima versione](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 o successivo), estrailo e apri `PokeCursor`: non va installato. L'icona è nella barra dei menu, in alto a destra.
 
-L'app non è firmata con un account Apple: se macOS la blocca, vai in **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**. Per far muovere le zampe quando scrivi serve anche il permesso **Monitoraggio input**.
+L'app non è firmata con un account Apple: se macOS la blocca, vai in **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**.
 
-I tuoi `.bin` vanno nella cartella `modelli` che trovi accanto. Se i personaggi non compaiono nel menu, mettili in `~/Library/Application Support/PokeCursor/modelli`.
+**Permessi.** Su Mac alcune funzioni si attivano solo se dai il permesso, in **Impostazioni di Sistema → Privacy e sicurezza**:
+
+- **Monitoraggio input**: fa muovere le zampe quando scrivi. Dopo averlo attivato, chiudi PokeCursor e riaprilo. Con una nuova versione può servire toglierlo dall'elenco e riaggiungerlo.
+- **File e cartelle**: se PokeCursor è in Download, Scrivania o Documenti, macOS può chiedere l'accesso a quella cartella. Serve per leggere i personaggi in `modelli`.
+
+I tuoi `.bin` vanno nella cartella `modelli` che trovi accanto. Puoi metterli anche in `~/Library/Application Support/PokeCursor/modelli`.
 
 ## Come compilare il programma
 
