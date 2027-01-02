@@ -20,7 +20,7 @@ Wer einen **cat cursor** oder einen **nyan cursor** sucht, also ein Kätzchen, d
 Nur die Katze gehört zum Programm: Die anderen sind Beispiele für Figuren, die separat hinzugefügt wurden, siehe die [Anleitung für Modelle](GUIDA-MODELLI.md) (auf Italienisch).
 
 - Der Begleiter geht, rennt, setzt sich, putzt sich und schläft, wenn die Maus stillsteht.
-- Es gibt eine Katze mit sechs Fellfarben und einer, die du frei einfärben kannst (Menü **Skin**). Sie schlägt mit der Pfote dorthin, wo du klickst, und kommt angerannt, wenn du weit weg bist. Näherst du den Zeiger langsam, weicht sie ein wenig zurück; hältst du die Maus dann still, kommt sie schnuppern, reibt sich daran und schnurrt. Der Ton lässt sich mit **Suono delle fusa** (Schnurrgeräusch) ausschalten.
+- Es gibt eine Katze mit sechs Fellfarben und einer, die du frei einfärben kannst (Menü **Fell**). Sie schlägt mit der Pfote dorthin, wo du klickst, und kommt angerannt, wenn du weit weg bist. Näherst du den Zeiger langsam, weicht sie ein wenig zurück; hältst du die Maus dann still, kommt sie schnuppern, reibt sich daran und schnurrt. Der Ton lässt sich mit **Schnurrgeräusch** ausschalten.
 - Bewege den Zeiger ein wenig hin und her, um sie zu streicheln: Die Katze schnurrt, die anderen freuen sich und zeigen ein kleines Herz.
 - Links-, Rechts- und Mittelklick: ein eigener Effekt für jede Figur. Mit dem Mausrad rollt sie sich zur Kugel.
 - Wenn du schreibst, geht sie in die Ecke und tippt auf einer kleinen Tastatur.
@@ -30,7 +30,7 @@ Nur die Katze gehört zum Programm: Die anderen sind Beispiele für Figuren, die
 
 - Du kannst **eigene Figuren** hinzufügen, ohne neu zu kompilieren: siehe die [Anleitung für Modelle](GUIDA-MODELLI.md) (auf Italienisch).
 
-Figur, Größe und die Apps, in denen sie ausgeblendet wird, wählst du über das Symbol neben der Uhr. Die Menüs sind auf Italienisch: Die Übersetzung steht hier jeweils in Klammern.
+Figur, Größe und die Apps, in denen sie ausgeblendet wird, wählst du über das Symbol neben der Uhr. Die Menüs gibt es in sieben Sprachen: Sie folgen der Sprache des Computers oder der, die du unter **Sprache** wählst. Im fertigen Windows-Programm sind sie bis Version 1.1.2 nur auf Italienisch.
 
 Die Tasten dienen nur dazu, die Pfoten zu bewegen: Sie bleiben im Arbeitsspeicher und werden weder gespeichert noch gesendet.
 
@@ -75,7 +75,7 @@ Es muss nichts installiert werden: Verwendet wird der Compiler von .NET Framewor
    powershell -ExecutionPolicy Bypass -File compila.ps1
    ```
 
-3. Wenn `Fatto: PokeCursor.exe` (fertig) erscheint, öffne `PokeCursor.exe`. Das Symbol ist neben der Uhr: Dort wählst du Figur und Größe oder **Esci** (Beenden).
+3. Wenn `Fatto: PokeCursor.exe` (fertig) erscheint, öffne `PokeCursor.exe`. Das Symbol ist neben der Uhr: Dort wählst du Figur und Größe oder **Beenden**.
 
 Falls beim Kompilieren `PokeCursor.exe` nicht geschrieben werden kann, schließe zuerst das bereits laufende Programm.
 
@@ -148,7 +148,7 @@ Du brauchst **KDE Plasma 6 in einer Wayland-Sitzung**. Getestet auf CachyOS (Arc
 
    Das Symbol ist neben der Uhr: Dort wählst du Figur und Größe. Im Menü steht auch, ob Klicks und Tasten verbunden sind.
 
-**Zum Beenden** wähle **Esci** (Beenden) im Menü des Symbols oder drücke Strg+C in dem Terminal, aus dem du es gestartet hast. Für den automatischen Start gibt es den Eintrag **Avvia con KDE** (Mit KDE starten), der anfangs ausgeschaltet ist. Verschiebe den Ordner `kde/bin` nach dem Einschalten nicht mehr.
+**Zum Beenden** wähle **Beenden** im Menü des Symbols oder drücke Strg+C in dem Terminal, aus dem du es gestartet hast. Für den automatischen Start gibt es den Eintrag **Mit KDE starten**, der anfangs ausgeschaltet ist. Verschiebe den Ordner `kde/bin` nach dem Einschalten nicht mehr.
 
 **Um die Berechtigung zu entfernen**, gefolgt von einem Neustart:
 

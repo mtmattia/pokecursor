@@ -20,7 +20,7 @@ Si vous cherchiez un **cat cursor** ou un **nyan cursor**, c'est-à-dire un chat
 Seul le chat est fourni avec le programme : les autres sont des exemples de personnages ajoutés à part, voir le [guide des modèles](GUIDA-MODELLI.md) (en italien).
 
 - Il marche, court, s'assoit, se lave et dort quand la souris ne bouge plus.
-- Il y a un chat, avec six pelages et un à colorier à votre goût (menu **Skin**). Il donne un coup de patte là où vous cliquez et, si vous êtes loin, il arrive en courant. Si vous approchez doucement le pointeur, il recule un peu ; si vous gardez ensuite la souris immobile, il vient la renifler, se frotte contre elle et ronronne. Le son se coupe avec **Suono delle fusa** (son du ronronnement).
+- Il y a un chat, avec six pelages et un à colorier à votre goût (menu **Pelage**). Il donne un coup de patte là où vous cliquez et, si vous êtes loin, il arrive en courant. Si vous approchez doucement le pointeur, il recule un peu ; si vous gardez ensuite la souris immobile, il vient la renifler, se frotte contre elle et ronronne. Le son se coupe avec **Son du ronronnement**.
 - Bougez un peu le pointeur d'avant en arrière pour le caresser : le chat ronronne, les autres vous font la fête avec un petit cœur.
 - Clic gauche, droit et central : un effet différent pour chaque personnage. Avec la molette, il se roule en boule.
 - Quand vous écrivez, il va dans le coin et tape sur un petit clavier.
@@ -30,7 +30,7 @@ Seul le chat est fourni avec le programme : les autres sont des exemples de pers
 
 - Vous pouvez ajouter **vos propres personnages** sans recompiler : voir le [guide des modèles](GUIDA-MODELLI.md) (en italien).
 
-Le personnage, sa taille et les applications où le masquer se choisissent depuis l'icône près de l'horloge. Les menus sont en italien : la traduction est donnée ici entre parenthèses.
+Le personnage, sa taille et les applications où le masquer se choisissent depuis l'icône près de l'horloge. Les menus existent en sept langues : ils suivent la langue de l'ordinateur, ou celle que vous choisissez dans **Langue**. Dans le programme Windows prêt à l'emploi, jusqu'à la version 1.1.2, ils sont seulement en italien.
 
 Les touches servent seulement à bouger les pattes : elles restent en mémoire et ne sont ni enregistrées ni envoyées.
 
@@ -75,7 +75,7 @@ Rien à installer : on utilise le compilateur de .NET Framework 4, déjà prése
    powershell -ExecutionPolicy Bypass -File compila.ps1
    ```
 
-3. Quand `Fatto: PokeCursor.exe` (terminé) apparaît, ouvrez `PokeCursor.exe`. L'icône se trouve près de l'horloge : vous y choisissez le personnage et la taille, ou **Esci** (quitter).
+3. Quand `Fatto: PokeCursor.exe` (terminé) apparaît, ouvrez `PokeCursor.exe`. L'icône se trouve près de l'horloge : vous y choisissez le personnage et la taille, ou **Quitter**.
 
 Si la compilation ne parvient pas à écrire `PokeCursor.exe`, fermez d'abord le programme déjà ouvert.
 
@@ -148,7 +148,7 @@ Il faut **KDE Plasma 6 en session Wayland**. Testé sur CachyOS (Arch) avec Plas
 
    L'icône se trouve près de l'horloge : vous y choisissez le personnage et la taille. Le menu indique aussi si les clics et les touches sont reliés.
 
-**Pour le fermer**, choisissez **Esci** (quitter) dans le menu de l'icône, ou appuyez sur Ctrl+C dans le terminal d'où vous l'avez lancé. Pour qu'il démarre tout seul, il y a l'option **Avvia con KDE** (lancer avec KDE), désactivée au départ. Ne déplacez pas le dossier `kde/bin` après l'avoir activée.
+**Pour le fermer**, choisissez **Quitter** dans le menu de l'icône, ou appuyez sur Ctrl+C dans le terminal d'où vous l'avez lancé. Pour qu'il démarre tout seul, il y a l'option **Démarrer avec KDE**, désactivée au départ. Ne déplacez pas le dossier `kde/bin` après l'avoir activée.
 
 **Pour retirer l'autorisation**, suivi d'un redémarrage :
 
