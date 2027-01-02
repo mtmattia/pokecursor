@@ -74,20 +74,26 @@ static unsafe class Mac{
  [DllImport(CA)] static extern int AudioObjectGetPropertyData(uint id,Addr* a,uint n,void* q,uint* size,void* data);
  static uint Four(string s){return (uint)(s[0]<<24|s[1]<<16|s[2]<<8|s[3]);}
  static bool Ask(uint id,string what,string scope,uint element,void* data){var a=new Addr{what=Four(what),scope=Four(scope),element=element};uint n=4;return AudioObjectGetPropertyData(id,&a,0,null,&n,data)==0;}
- static double volumeAt=-1;static uint speaker;static bool toolbox,silent;
- // -2 = not asked yet again, -1 = unknown or just changed loudspeakers.
+ static uint speaker;static bool listening;static float level;static bool levelOff;static volatile bool ready;
+ // Asked on a thread of its own: the first question can take a minute when the sound card is asleep, and the character must not freeze.
+ // -2 = nothing new, -1 = unknown or just changed loudspeakers.
  public static float Volume(double t,out bool off){
-  off=false;if(silent||t-volumeAt<.045)return -2;volumeAt=t;
+  off=false;
+  if(!listening){listening=true;new System.Threading.Thread(Listen){IsBackground=true}.Start();}
+  if(!ready)return -2;float v=level;off=levelOff;ready=false;return v;}
+ static void Listen(){
   try{
-   if(!toolbox){toolbox=true;IntPtr l;NativeLibrary.TryLoad(AT,out l);} // it is what knows the main volume of every device
-   uint id=0,m=0;float v=0,w=0;
-   if(!Ask(1,"dOut","glob",0,&id)||id==0)return -1;
-   if(id!=speaker){speaker=id;return -1;}
-   if(Ask(id,"mute","outp",0,&m))off=m!=0;
-   if(Ask(id,"vmvc","outp",0,&v)||Ask(id,"volm","outp",0,&v))return v;
-   if(Ask(id,"volm","outp",1,&v))return Ask(id,"volm","outp",2,&w)?(v+w)/2:v;
-   return -1;
-  }catch(Exception x){silent=true;Log("volume: "+x.Message);return -1;}}
+   IntPtr l;NativeLibrary.TryLoad(AT,out l); // it is what knows the main volume of every device
+   while(true){if(!ready){bool off;level=ReadVolume(out off);levelOff=off;ready=true;}System.Threading.Thread.Sleep(45);}
+  }catch(Exception x){Log("volume: "+x.Message);}}
+ static float ReadVolume(out bool off){
+  off=false;uint id=0,m=0;float v=0,w=0;
+  if(!Ask(1,"dOut","glob",0,&id)||id==0)return -1;
+  if(id!=speaker){speaker=id;return -1;}
+  if(Ask(id,"mute","outp",0,&m))off=m!=0;
+  if(Ask(id,"vmvc","outp",0,&v)||Ask(id,"volm","outp",0,&v))return v;
+  if(Ask(id,"volm","outp",1,&v))return Ask(id,"volm","outp",2,&w)?(v+w)/2:v;
+  return -1;}
 
  // ---- Pointer and keys.
  [DllImport(O,EntryPoint=M)] static extern P2 MsgGetP(IntPtr o,IntPtr s);
@@ -255,6 +261,7 @@ static unsafe class Mac{
   objc_registerClassPair(c);target=Do(Do(c,"alloc"),"init");
   window=MsgWin(Do(Cls("NSWindow"),"alloc"),Sel("initWithContentRect:styleMask:backing:defer:"),new R4{x=-10000,y=-10000,w=size,h=size},IntPtr.Zero,(IntPtr)2,IntPtr.Zero);
   Do(window,"setReleasedWhenClosed:",IntPtr.Zero);Do(window,"setOpaque:",IntPtr.Zero);Do(window,"setBackgroundColor:",Do(Cls("NSColor"),"clearColor"));Do(window,"setHasShadow:",IntPtr.Zero);
+  Do(window,"setColorSpace:",Do(Cls("NSColorSpace"),"sRGBColorSpace")); // same colours as the pictures, or every frame is converted by the processor
   Do(window,"setIgnoresMouseEvents:",(IntPtr)1);Do(window,"setLevel:",(IntPtr)25);
   Do(window,"setCollectionBehavior:",(IntPtr)(1|16|64|256)); // every desktop, still during Mission Control, not in Cmd-Tab, also over full screen
   IntPtr view=Do(window,"contentView");layer=Do(Do(Cls("CALayer"),"layer"),"retain");Do(view,"setLayer:",layer);Do(view,"setWantsLayer:",(IntPtr)1);
