@@ -34,7 +34,7 @@ r('muted,raw;','muted;')
 r(' bool laser;\n','')
 r(' void KeyEvent(int code',' internal void KeyEvent(int code')
 r('path.AddString("Z",FontFamily.GenericSansSerif,1,10+9*v,new PointF(px+6+13*v+3*S(t*3+i),Mid-15-36*v),StringFormat.GenericDefault);','path.AddZ(10+9*v,new PointF(px+6+13*v+3*S(t*3+i),Mid-15-36*v));')
-cut(' using(var picker=new ColorDialog',' }});}',' Mac.PickColor(colors[6,j],v=>{colors[6,j]=v;SetSkin(6,true);});\n');r(' }});}\n edit.DropDownItems',' });}\n edit.DropDownItems')
+cut(' using(var picker=new ColorDialog',' }}),fields[j]',' Mac.PickColor(colors[6,j],v=>{colors[6,j]=v;SetSkin(6,true);});\n');r(' }}),fields[j]',' }),fields[j]')
 cut(" // Windows' own volume",' void Tick(object sender','')
 cut(' void Tick(object sender','\n [STAThread]',r'''
  internal int Frames;internal int PosX{get{return (int)x;}}internal int PosY{get{return (int)y;}}
@@ -61,8 +61,8 @@ cut(' void Tick(object sender','\n [STAThread]',r'''
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
  SoundMenu();
  allow=new ToolStripMenuItem(L("Permetti la tastiera..."));allow.Click+=delegate{Mac.Open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent");};menu.Items.Add(allow);
- SizeMenu();
- menu.Items.Add(L("Esci"),null,delegate{Close();});
+ SizeMenu();LanguageMenu();
+ Say(menu.Items.Add("",null,delegate{Close();}),"Esci");
  }
 ''')
 i=s.index(' [STAThread] static void Main');s=s[:i]

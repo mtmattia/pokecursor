@@ -80,7 +80,7 @@ class PokeCursor:Form {
  Point corner;
  IntPtr cached;
  string focused="";
- // ---- Languages: the menu and the messages follow the language of the system, English when it is not one of these.
+ // ---- Languages: the menu and the messages follow the choice in the menu or, without one, the language of the system: English when it is not one of these.
  // L looks a text up by its Italian words; add a language as one more column here and in Languages.
  const string StartWith="Windows";
  static readonly string[] Languages={"it","en","fr","de","es","zh","ja"};
@@ -111,6 +111,8 @@ class PokeCursor:Form {
  {"Piccolo","Small","Petit","Klein","Pequeño","小","小"},
  {"Normale","Normal","Normal","Normal","Normal","中","中"},
  {"Grande","Large","Grand","Groß","Grande","大","大"},
+ {"Lingua (Language)","Language","Langue (Language)","Sprache (Language)","Idioma (Language)","语言 (Language)","言語 (Language)"},
+ {"Automatica (lingua del sistema)","Automatic (system language)","Automatique (langue du système)","Automatisch (Systemsprache)","Automático (idioma del sistema)","自动（系统语言）","自動（システムの言語）"},
  {"Esci","Quit","Quitter","Beenden","Salir","退出","終了"},
  {"Clic e tasti collegati","Clicks and keys connected","Clics et touches connectés","Klicks und Tasten verbunden","Clics y teclas conectados","点击和按键已连接","クリックとキー入力は有効です"},
  {"Clic e tasti spenti: serve il gruppo input","Clicks and keys off: the input group is needed","Clics et touches désactivés : groupe input requis","Klicks und Tasten aus: Gruppe input erforderlich","Clics y teclas desactivados: se necesita el grupo input","点击和按键未启用：需要 input 用户组","クリックとキー入力は無効です（input グループが必要）"},
@@ -134,18 +136,37 @@ class PokeCursor:Form {
  {"Il collegamento non risulta attivo.","The shortcut does not appear to be active.","Le raccourci ne semble pas actif.","Die Verknüpfung ist offenbar nicht aktiv.","El acceso directo no parece estar activo.","快捷方式似乎未生效。","ショートカットが有効になっていないようです。"},
  {"Esiste un altro avvio automatico: ","There is another autostart entry: ","Un autre démarrage automatique existe déjà : ","Es gibt bereits einen anderen Autostart-Eintrag: ","Ya existe otro inicio automático: ","已有另一个自动启动项：","別の自動起動の設定があります："}};
  static IEnumerable<string> Preferred(){yield return System.Globalization.CultureInfo.CurrentUICulture.Name;}
- static readonly int Language=FindLanguage();
+ static readonly int SystemLanguage=FindLanguage();
  static int FindLanguage(){
  try{foreach(string name in Preferred()){
  int at=Array.IndexOf(Languages,name.Split('-','_','.','@')[0].ToLowerInvariant());
  if(at>=0)return at;}}catch(Exception){}
  return 1;}
- static readonly Dictionary<string,string> words=FindWords();
- static Dictionary<string,string> FindWords(){
+ static Dictionary<string,string> words=FindWords(SystemLanguage);
+ static Dictionary<string,string> FindWords(int language){
  var d=new Dictionary<string,string>();
- for(int i=0;i<Words.GetLength(0);i++)d.Add(Words[i,0],Words[i,Language]);
+ for(int i=0;i<Words.GetLength(0);i++)d.Add(Words[i,0],Words[i,language]);
  return d;}
  static string L(string italian){string s;return words.TryGetValue(italian,out s)?s:italian;}
+ // The entries of the menu, to write them again when the language changes.
+ readonly Dictionary<ToolStripItem,string[]> labels=new Dictionary<ToolStripItem,string[]>();
+ static string Label(string[] of){return String.Format(L(of[0]),StartWith)+of[1];}
+ T Say<T>(T item,string italian,string after="") where T:ToolStripItem{
+ var of=new[]{italian,after};labels[item]=of;item.Text=Label(of);return item;}
+ int language=-1; // -1: the one of the system
+ void SetLanguage(int id){
+ language=id;words=FindWords(id<0?SystemLanguage:id);
+ foreach(var one in labels)one.Key.Text=Label(one.Value);}
+ void LanguageMenu(){
+ var all=Say(new ToolStripMenuItem(""),"Lingua (Language)");
+ int[] ids={-1,1,0,2,3,4,5,6};string[] names={"","English","Italiano","Français","Deutsch","Español","简体中文","日本語"};
+ var items=new ToolStripMenuItem[ids.Length];
+ for(int i=0;i<ids.Length;i++){
+ int at=i;items[i]=new ToolStripMenuItem(names[i]){Checked=language==ids[i]};
+ if(i==0)Say(items[i],"Automatica (lingua del sistema)");
+ items[i].Click+=delegate{SetLanguage(ids[at]);for(int j=0;j<items.Length;j++)items[j].Checked=j==at;SaveChoices();};
+ all.DropDownItems.Add(items[i]);}
+ menu.Items.Add(all);}
  ContextMenuStrip menu;
  ToolStripMenuItem apps,only;
  static bool Desktop(IntPtr h){
@@ -192,7 +213,7 @@ class PokeCursor:Form {
  return String.Equals((string)link.TargetPath,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
  }
  void AddStartOption(){
- var start=new ToolStripMenuItem(String.Format(L("Avvia con {0}"),StartWith));
+ var start=Say(new ToolStripMenuItem(""),"Avvia con {0}");
  EventHandler refresh=delegate{
  try{start.Checked=AutoStart();start.Enabled=true;}
  catch(Exception){start.Enabled=false;}
@@ -220,13 +241,13 @@ class PokeCursor:Form {
  }
  void Configure(){
  ReadPrefs();ReadChoices();
- only=new ToolStripMenuItem(L("Solo desktop")){CheckOnClick=true,Checked=desktopOnly};
- apps=new ToolStripMenuItem(L("App abilitate")){Enabled=!desktopOnly};
+ only=Say(new ToolStripMenuItem(""){CheckOnClick=true,Checked=desktopOnly},"Solo desktop");
+ apps=Say(new ToolStripMenuItem(""){Enabled=!desktopOnly},"App abilitate");
  only.Click+=delegate{desktopOnly=only.Checked;apps.Enabled=!desktopOnly;SavePrefs();};
  apps.DropDownOpening+=delegate{ListApps();};
  apps.DropDownItems.Add(L("App aperte"));
  menu.Items.Add(only);menu.Items.Add(apps);
- menu.Items.Add(L("Riabilita tutte le app"),null,delegate{only.Checked=desktopOnly=false;apps.Enabled=true;disabled.Clear();SavePrefs();});
+ Say(menu.Items.Add("",null,delegate{only.Checked=desktopOnly=false;apps.Enabled=true;disabled.Clear();SavePrefs();}),"Riabilita tutte le app");
  menu.Items.Add(new ToolStripSeparator());
  }
  bool Visibility(Point p){
@@ -694,19 +715,20 @@ class PokeCursor:Form {
  else if(line=="laser=0")noLaser=true;
  else if(line=="misura=0")size=0;
  else if(line=="misura=2")size=2;
+ else if(line.StartsWith("lingua="))SetLanguage(Array.IndexOf(Languages,line.Substring(7)));
  }}catch(IOException){}catch(UnauthorizedAccessException){}
  muted=noPurr;zoom=Sizes[size];}
  void SaveChoices(){
  try{Directory.CreateDirectory(Path.GetDirectoryName(pref));
- File.WriteAllLines(ChoicePath,new[]{"fusa="+(noPurr?0:1),"laser="+(noLaser?0:1),"misura="+size});}
+ File.WriteAllLines(ChoicePath,new[]{"fusa="+(noPurr?0:1),"laser="+(noLaser?0:1),"misura="+size,"lingua="+(language<0?"":Languages[language])});}
  catch(Exception){tray.ShowBalloonTip(3000,"PokeCursor",L("Impossibile salvare le scelte del menu."),ToolTipIcon.Warning);}}
  void SoundMenu(){
- var audio=new ToolStripMenuItem(L("Suono delle fusa")){Checked=!noPurr,CheckOnClick=true};
+ var audio=Say(new ToolStripMenuItem(""){Checked=!noPurr,CheckOnClick=true},"Suono delle fusa");
  audio.Click+=delegate{muted=noPurr=!audio.Checked;if(muted)motor.Stop();SaveChoices();};menu.Items.Add(audio);}
  void SizeMenu(){
  var names=new[]{"Piccolo","Normale","Grande"};var items=new ToolStripMenuItem[3];
  for(int i=0;i<3;i++){
- int at=i;items[i]=new ToolStripMenuItem(L(names[i])){Checked=size==i};
+ int at=i;items[i]=Say(new ToolStripMenuItem(""){Checked=size==i},names[i]);
  items[i].Click+=delegate{idle=t;size=at;zoom=Sizes[at];for(int j=0;j<3;j++)items[j].Checked=j==at;SaveChoices();};
  menu.Items.Add(items[i]);}}
  string SkinPath{get{return Path.Combine(Path.GetDirectoryName(pref),"skin.txt");}}
@@ -736,7 +758,7 @@ class PokeCursor:Form {
  string[] ModelFolders{get{return new[]{Path.Combine(Application.StartupPath,"modelli"),Path.Combine(Path.GetDirectoryName(pref),"modelli")};}}
  static readonly string[] Known={"mud","litten","sprig","pika"},KnownNames={"Mudkip","Litten","Sprigatito","Pikachu"};
  void FindActors(){
- cast.Clear();cast.Add(new Actor{name=L("Gatto"),key="0"});
+ cast.Clear();cast.Add(new Actor{name="Gatto",key="0"});
  var files=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  foreach(string dir in ModelFolders)try{
  if(Directory.Exists(dir))foreach(string f in Directory.GetFiles(dir))if(f.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)&&!files.ContainsKey(Path.GetFileNameWithoutExtension(f)))files.Add(Path.GetFileNameWithoutExtension(f),f);
@@ -760,8 +782,9 @@ class PokeCursor:Form {
  catch(Exception){tray.ShowBalloonTip(2000,"PokeCursor",L("Impossibile salvare il personaggio."),ToolTipIcon.Warning);}
  }
  void CharacterMenu(){
- character=new ToolStripMenuItem(L("Personaggio"));FindActors();
+ character=Say(new ToolStripMenuItem(""),"Personaggio");FindActors();
  for(int i=0;i<cast.Count;i++){int j=i;character.DropDownItems.Add(cast[i].name.Replace("&","&&"),null,delegate{SelectModel(j,true);});}
+ Say(character.DropDownItems[0],"Gatto");
  menu.Items.Insert(0,character);
  string key="7";try{if(File.Exists(ModelPath))key=File.ReadAllText(ModelPath).Trim();}catch(Exception){}
  SelectModel(Math.Max(0,cast.FindIndex(delegate(Actor c){return c.key==key;})),false);}
@@ -1422,19 +1445,19 @@ class PokeCursor:Form {
  default:Whirl(g,a,len,true);break;}}
  }
  void SkinMenu(){
- skins=new ToolStripMenuItem(L("Skin"));
- for(int i=0;i<7;i++){int j=i;var item=new ToolStripMenuItem(L(skinNames[j]));
+ skins=Say(new ToolStripMenuItem(""),"Skin");
+ for(int i=0;i<7;i++){int j=i;var item=Say(new ToolStripMenuItem(""),skinNames[j]);
  item.Click+=delegate{SetSkin(j,true);};skins.DropDownItems.Add(item);}
  skins.DropDownItems.Add(new ToolStripSeparator());
- var edit=new ToolStripMenuItem(L("Modifica personalizzata"));
+ var edit=Say(new ToolStripMenuItem(""),"Modifica personalizzata");
  string[] fields={"Pelo","Occhi","Contorno"};
  for(int i=0;i<3;i++){int j=i;
- edit.DropDownItems.Add(L(fields[j])+"...",null,delegate{
+ Say(edit.DropDownItems.Add("",null,delegate{
  using(var picker=new ColorDialog{FullOpen=true,Color=Color.FromArgb(-16777216|colors[6,j])}){
  if(picker.ShowDialog()!=DialogResult.OK)return;
  colors[6,j]=picker.Color.ToArgb()&0xffffff;SetSkin(6,true);
- }});}
- edit.DropDownItems.Add(L("Ripristina colori"),null,delegate{for(int i=0;i<3;i++)colors[6,i]=colors[0,i];SetSkin(6,true);});
+ }}),fields[j],"...");}
+ Say(edit.DropDownItems.Add("",null,delegate{for(int i=0;i<3;i++)colors[6,i]=colors[0,i];SetSkin(6,true);}),"Ripristina colori");
  skins.DropDownItems.Add(edit);menu.Items.Add(skins);
  try{
  if(File.Exists(SkinPath)){
@@ -2377,11 +2400,11 @@ class PokeCursor:Form {
  menu=new ContextMenuStrip();Configure();AddStartOption();SkinMenu();CharacterMenu();
  SoundMenu();
 
- var dot=menu.Items.Add(L("Puntatore laser")) as ToolStripMenuItem;
+ var dot=Say(menu.Items.Add(""),"Puntatore laser") as ToolStripMenuItem;
  if(!noLaser)laser=Laser();dot.Checked=wantLaser=laser;
  dot.Click+=delegate{wantLaser=!wantLaser;if(laser){Restore();laser=false;}else if(!hidden&&wantLaser)laser=Laser();dot.Checked=wantLaser;noLaser=!wantLaser;SaveChoices();};
- SizeMenu();
- menu.Items.Add(L("Esci"),null,delegate{Close();});
+ SizeMenu();LanguageMenu();
+ Say(menu.Items.Add("",null,delegate{Close();}),"Esci");
  tray.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);tray.Text="PokeCursor";tray.ContextMenuStrip=menu;tray.Visible=true;
  timer.Tick+=Tick;timer.Start();
  }
