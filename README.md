@@ -1,170 +1,174 @@
 # PokeCursor
 
-Un piccolo compagno animato che segue il puntatore del mouse sul desktop, per Windows, Mac e Linux con KDE Plasma 6.
+**English** · [Italiano](README.it.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
-Se cercavi un **cat cursor** o un **nyan cursor**, cioè un gattino che insegue il mouse, è qui.
+> The program and the translations were made entirely with AI.
 
-| Il gatto |
+A small animated companion that follows the mouse pointer around your desktop, for Windows, Mac and Linux with KDE Plasma 6.
+
+If you were looking for a **cat cursor** or a **nyan cursor**, a kitten that chases your mouse, here it is.
+
+| The cat |
 |:---:|
-| <img src="animazioni/gatto.gif" width="624" alt="Il gatto cammina, corre, dà la zampata, fa le fusa, si appallottola, dorme e scrive sulla tastiera"> |
+| <img src="animazioni/gatto.gif" width="624" alt="The cat walks, runs, swats, purrs, curls into a ball, sleeps and types on a keyboard"> |
 
-| I tuoi personaggi | |
+| Your own characters | |
 |:---:|:---:|
-| <img src="animazioni/personaggio-1.gif" width="400" alt="I tuoi personaggi: esempio 1"> | <img src="animazioni/personaggio-2.gif" width="400" alt="I tuoi personaggi: esempio 2"> |
-| <img src="animazioni/personaggio-3.gif" width="400" alt="I tuoi personaggi: esempio 3"> | <img src="animazioni/personaggio-4.gif" width="400" alt="I tuoi personaggi: esempio 4"> |
+| <img src="animazioni/personaggio-1.gif" width="400" alt="Your own characters: example 1"> | <img src="animazioni/personaggio-2.gif" width="400" alt="Your own characters: example 2"> |
+| <img src="animazioni/personaggio-3.gif" width="400" alt="Your own characters: example 3"> | <img src="animazioni/personaggio-4.gif" width="400" alt="Your own characters: example 4"> |
 
-Nel programma c'è solo il gatto: gli altri sono esempi di personaggi aggiunti a parte, vedi la [guida ai modelli](GUIDA-MODELLI.md).
+Only the cat comes with the program: the others are examples of characters added separately, see the [model guide](GUIDA-MODELLI.md) (in Italian).
 
-- Cammina, corre, si siede, si lava e dorme quando il mouse sta fermo.
-- C'è anche un gatto, con sei mantelli e uno da colorare a piacere (menu **Skin**). Dà la zampata dove clicchi e, se sei lontano, arriva di corsa. Se avvicini piano il puntatore si tira un po' indietro: se poi tieni fermo il mouse viene ad annusarlo, si struscia e fa le fusa. Il suono si spegne da **Suono delle fusa**.
-- Se muovi un po' il puntatore avanti e indietro gli fai le coccole: il gatto fa le fusa, gli altri fanno le feste con un cuoricino.
-- Clic sinistro, destro e centrale: un effetto diverso per ogni personaggio. Con la rotella si appallottola.
-- Se scrivi, va nell'angolo e batte su una piccola tastiera.
-- Si sposta dal testo che stai leggendo o selezionando, e se lo stai trascinando molla la presa appena inizi a selezionare (Windows e Mac).
-- Quando il computer è in attesa gli occhi diventano spirali (solo Windows).
-- Cambiando il volume esce una nuvoletta che cresce e si rimpicciolisce.
+- It walks, runs, sits, washes itself and sleeps when the mouse stays still.
+- There is a cat, with six coats and one you can colour as you like (**Skin** menu). It swats where you click and, if you are far away, comes running. If you bring the pointer close slowly it draws back a little; then, if you keep the mouse still, it comes to sniff it, rubs against it and purrs. The sound can be turned off with **Suono delle fusa** (purring sound).
+- Move the pointer gently back and forth to pet it: the cat purrs, the others are delighted and show a little heart.
+- Left, right and middle click: a different effect for each character. The wheel rolls it up into a ball.
+- When you type, it goes to the corner and taps on a tiny keyboard.
+- It moves off the text you are reading or selecting, and if you are dragging it, it lets go as soon as you start selecting (Windows and Mac).
+- When the computer is busy its eyes turn into spirals (Windows only).
+- When you change the volume, a speech bubble appears that grows and shrinks.
 
-- Puoi aggiungere **personaggi tuoi**, senza ricompilare: vedi la [guida ai modelli](GUIDA-MODELLI.md).
+- You can add **your own characters** without recompiling: see the [model guide](GUIDA-MODELLI.md) (in Italian).
 
-Personaggio, dimensioni e app in cui nasconderlo si scelgono dall'icona vicino all'orologio.
+The character, its size and the apps in which to hide it are chosen from the icon near the clock. The menus are in Italian: the translations are given here in brackets.
 
-I tasti servono solo a muovere le zampe: restano in memoria, non vengono salvati né inviati.
+Your keystrokes are only used to move the paws: they stay in memory and are never saved or sent.
 
-## Windows: programma pronto
+## Windows: ready-made program
 
-Scarica lo zip per Windows dall'[ultima versione](https://github.com/mtmattia/pokecursor/releases/latest) (Windows a 64 bit), estrailo in una cartella tua e apri `PokeCursor.exe`: non va installato. L'icona è vicino all'orologio.
+Download the Windows zip from the [latest release](https://github.com/mtmattia/pokecursor/releases/latest) (64-bit Windows), extract it to a folder of yours and open `PokeCursor.exe`: there is nothing to install. The icon is near the clock.
 
-All'inizio c'è solo il gatto, perché nel programma non ci sono modelli. Per aggiungere altri personaggi metti i tuoi `.bin` nella cartella `modelli` che trovi accanto: vedi la [guida ai modelli](GUIDA-MODELLI.md).
+At first there is only the cat, because the program contains no models. To add other characters, put your `.bin` files in the `modelli` folder next to it: see the [model guide](GUIDA-MODELLI.md) (in Italian).
 
-Il programma non ha una firma digitale, quindi Windows potrebbe mostrare un avviso. Se preferisci, puoi compilarlo da solo come spiegato qui sotto.
+The program has no digital signature, so Windows may show a warning. If you prefer, you can compile it yourself as explained below.
 
-## Come compilare il programma
+## Compiling the program
 
-Per Mac e Linux non c'è un programma pronto: va compilato sul proprio computer.
+There is no ready-made program for Mac and Linux: it has to be compiled on your own computer.
 
-### 1. Scaricare il codice
+### 1. Download the code
 
-Premi **Code → Download ZIP** in cima a questa pagina ed estrai lo zip in una cartella, per esempio `C:\PokeCursor`.
+Press **Code → Download ZIP** at the top of the repository page and extract the zip to a folder, for example `C:\PokeCursor`.
 
-### 2. Aggiungere i modelli 3D (facoltativo)
+### 2. Add 3D models (optional)
 
-Il gatto è disegnato dal codice e c'è sempre. Gli altri personaggi sono file `.bin` che il programma legge all'avvio dalla cartella `modelli`: si aggiungono e si tolgono senza ricompilare.
+The cat is drawn by the code and is always there. The other characters are `.bin` files that the program reads at startup from the `modelli` folder: you can add and remove them without recompiling.
 
-**Per creare un personaggio tuo segui la [guida ai modelli](GUIDA-MODELLI.md).**
+**To create your own character, follow the [model guide](GUIDA-MODELLI.md) (in Italian).**
 
-La cartella `modelli` può stare accanto al programma oppure in quella personale:
+The `modelli` folder can be next to the program or in your personal folder:
 
-| Sistema | Accanto al programma | Cartella personale |
+| System | Next to the program | Personal folder |
 |---|---|---|
-| Windows | vicino a `PokeCursor.exe` | `%LOCALAPPDATA%\PokeCursor\modelli` |
-| Mac | vicino a `PokeCursor.app` | `~/Library/Application Support/PokeCursor/modelli` |
+| Windows | next to `PokeCursor.exe` | `%LOCALAPPDATA%\PokeCursor\modelli` |
+| Mac | next to `PokeCursor.app` | `~/Library/Application Support/PokeCursor/modelli` |
 | KDE | `kde/bin/modelli` | `~/.local/share/PokeCursor/modelli` |
 
 ### 3a. Windows
 
-Non serve installare nulla: si usa il compilatore di .NET Framework 4 già presente in Windows a 64 bit.
+Nothing to install: it uses the .NET Framework 4 compiler already present in 64-bit Windows.
 
-1. Apri la cartella del progetto, fai clic destro in un punto vuoto e scegli **Apri nel terminale**.
-2. Scrivi:
+1. Open the project folder, right-click an empty spot and choose **Open in Terminal**.
+2. Type:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File compila.ps1
    ```
 
-3. Quando compare `Fatto: PokeCursor.exe`, apri `PokeCursor.exe`. L'icona è vicino all'orologio: da lì scegli personaggio e dimensioni, oppure **Esci**.
+3. When `Fatto: PokeCursor.exe` (done) appears, open `PokeCursor.exe`. The icon is near the clock: from there you choose the character and size, or **Esci** (quit).
 
-Se la compilazione non riesce a scrivere `PokeCursor.exe`, chiudi prima il programma già aperto.
+If the compiler cannot write `PokeCursor.exe`, first close the program if it is already running.
 
 ### 3b. Mac
 
-Servono [.NET 10 SDK](https://dotnet.microsoft.com/download) e Python 3 con Pillow (`python3 -m pip install pillow`).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Python 3 with Pillow (`python3 -m pip install pillow`).
 
-1. Nel Terminale entra nella cartella `mac` del progetto e prepara il codice:
+1. In Terminal, go to the project's `mac` folder and prepare the code:
 
    ```sh
    python3 mac.py
    ```
 
-2. Compila le due versioni (`bundle.py` le richiede entrambe):
+2. Compile both versions (`bundle.py` needs the two of them):
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
    dotnet publish app.csproj -c Release -r osx-x64 -o pub/x64
    ```
 
-3. Crea le app:
+3. Create the apps:
 
    ```sh
    python3 bundle.py
    ```
 
-4. In `out` trovi `PokeCursor-Mac-Apple.zip` (chip Apple) e `PokeCursor-Mac-Intel.zip` (Intel). Apri quello giusto e avvia `PokeCursor`.
+4. In `out` you will find `PokeCursor-Mac-Apple.zip` (Apple chip) and `PokeCursor-Mac-Intel.zip` (Intel). Open the right one and start `PokeCursor`.
 
-L'app non è firmata con un account Apple: se macOS la blocca, vai in **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**. Per far muovere le zampe quando scrivi serve anche il permesso **Monitoraggio input**.
+The app is not signed with an Apple account: if macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**. For the paws to move when you type, it also needs the **Input Monitoring** permission.
 
-La versione Mac non è ancora stata provata su un Mac vero.
+The Mac version has not been tried on a real Mac yet.
 
-### 3c. Linux con KDE
+### 3c. Linux with KDE
 
-Serve **KDE Plasma 6 in sessione Wayland**. È provato su CachyOS (Arch) con Plasma 6.8 e .NET 11; altre distribuzioni non sono state provate.
+You need **KDE Plasma 6 in a Wayland session**. It has been tested on CachyOS (Arch) with Plasma 6.8 and .NET 11; other distributions have not been tested.
 
-1. Installa quello che serve:
+1. Install what is needed:
 
    ```sh
    sudo pacman -S --needed dotnet-sdk python-pyqt6 libpulse cairo libx11 libxfixes xorg-xwayland
    ```
 
-2. Apri un terminale nella cartella del progetto, quella con `README.md`, e compila:
+2. Open a terminal in the project folder, the one with `README.md`, and compile:
 
    ```sh
    sh kde/compila.sh
    ```
 
-   Alla fine deve comparire `Errori: 0` (o `0 Error(s)`).
+   At the end you should see `0 Error(s)`, or the same in your language.
 
-3. Facoltativo: permetti a PokeCursor di vedere clic, rotella e tasti. **Senza questo permesso parte lo stesso e segue il puntatore, ma non reagisce a clic, rotella e tasti.**
+3. Optional: let PokeCursor see clicks, wheel and keys. **Without this permission it still starts and follows the pointer, but it does not react to clicks, wheel and keys.**
 
-   > **Attenzione:** il permesso non vale solo per PokeCursor. Con il gruppo `input` **tutti i programmi avviati dal tuo utente possono leggere ciò che scrivi, password comprese**. Dallo solo se ti fidi dei programmi che usi.
+   > **Warning:** the permission does not apply to PokeCursor alone. With the `input` group **every program started by your user can read what you type, passwords included**. Grant it only if you trust the programs you use.
 
    ```sh
    sudo usermod -aG input "$USER"
    ```
 
-   Poi **riavvia il computer** e controlla: nell'elenco che esce da questo comando deve esserci `input`.
+   Then **restart the computer** and check: the list printed by this command must contain `input`.
 
    ```sh
    groups
    ```
 
-4. Avvia il programma, sempre dalla cartella del progetto:
+4. Start the program, again from the project folder:
 
    ```sh
    ./kde/bin/PokeCursor
    ```
 
-   L'icona è vicino all'orologio: da lì scegli personaggio e dimensioni. Nel menu è scritto anche se clic e tasti sono collegati.
+   The icon is near the clock: from there you choose the character and size. The menu also says whether clicks and keys are connected.
 
-**Per chiuderlo** scegli **Esci** dal menu dell'icona, oppure premi Ctrl+C nel terminale da cui l'hai avviato. Per farlo partire da solo c'è la voce **Avvia con KDE**, spenta all'inizio. Non spostare la cartella `kde/bin` dopo averla accesa.
+**To close it**, choose **Esci** (quit) from the icon's menu, or press Ctrl+C in the terminal you started it from. To have it start by itself there is the **Avvia con KDE** (start with KDE) item, off at first. Do not move the `kde/bin` folder after turning it on.
 
-**Per togliere il permesso**, seguito da un riavvio:
+**To remove the permission**, followed by a restart:
 
 ```sh
 sudo gpasswd -d "$USER" input
 ```
 
-I dispositivi vengono aperti in sola lettura e senza bloccarli: clic e tasti arrivano agli altri programmi come sempre.
+Devices are opened read-only and without locking them: clicks and keys reach the other programs as usual.
 
-Differenze rispetto a Windows:
+Differences from Windows:
 
-- niente puntatore laser, perché su Wayland un programma non può cambiare il cursore di sistema;
-- non riconosce il cursore di testo né quello di attesa, quindi non si sposta da quello che stai leggendo;
-- trascinando con il tasto sinistro si attacca al puntatore solo se sposti una finestra o parti dalla scrivania: in tutti gli altri casi potresti selezionare del testo, quindi si fa da parte;
-- con il touchpad non vede lo scorrimento con due dita né il tocco usato come clic, solo i pulsanti veri.
+- no laser pointer, because on Wayland a program cannot change the system cursor;
+- it does not recognise the text cursor or the busy one, so it does not move off what you are reading;
+- when you drag with the left button it clings to the pointer only if you are moving a window or start from the desktop: in all other cases you might be selecting text, so it steps aside;
+- with a touchpad it does not see two-finger scrolling or tap-to-click, only the physical buttons.
 
-I file `.bin` che si trovano nella cartella `modelli` del progetto vengono copiati in `kde/bin/modelli` quando compili.
+The `.bin` files in the project's `modelli` folder are copied to `kde/bin/modelli` when you compile.
 
 ---
 
-## Diritti e marchi
+## Rights and trademarks
 
-PokeCursor è un progetto amatoriale, gratuito e non ufficiale: non è collegato ad altre aziende o marchi, né approvato o sponsorizzato da loro. Il repository contiene il codice e il programma per Windows, senza modelli 3D, immagini o suoni di terzi.
+PokeCursor is an amateur, free and unofficial project: it is not affiliated with, endorsed or sponsored by any other company or brand. The repository contains the code and the Windows program, without third-party 3D models or sounds. The animations on this page also show characters added separately: the rights to them belong to their respective owners.
