@@ -42,9 +42,17 @@ At first there is only the cat, because the program contains no models. To add o
 
 The program has no digital signature, so Windows may show a warning. If you prefer, you can compile it yourself as explained below.
 
+## Mac with an Intel chip: ready-made program
+
+Download the Mac Intel zip from the [latest release](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 or later), extract it and open `PokeCursor`: there is nothing to install. The icon is in the menu bar, at the top right.
+
+The app is not signed with an Apple account: if macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**. For the paws to move when you type, it also needs the **Input Monitoring** permission.
+
+Your `.bin` files go in the `modelli` folder next to it. If the characters do not appear in the menu, put them in `~/Library/Application Support/PokeCursor/modelli`.
+
 ## Compiling the program
 
-There is no ready-made program for Mac and Linux: it has to be compiled on your own computer.
+There is no ready-made program for Macs with an Apple chip and for Linux: it has to be compiled on your own computer.
 
 ### 1. Download the code
 
@@ -89,7 +97,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Python 3 w
    python3 mac.py
    ```
 
-2. Compile both versions (`bundle.py` needs the two of them):
+2. Compile both versions, or only the one for your Mac:
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Python 3 w
 
 The app is not signed with an Apple account: if macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**. For the paws to move when you type, it also needs the **Input Monitoring** permission.
 
-The Mac version has not been tried on a real Mac yet.
+The Intel version has been tried on a real Mac with macOS 13. The Apple chip version has not been tried yet.
 
 ### 3c. Linux with KDE
 

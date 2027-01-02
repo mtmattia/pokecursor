@@ -42,9 +42,17 @@ Am Anfang gibt es nur die Katze, weil das Programm keine Modelle enthält. Um an
 
 Das Programm hat keine digitale Signatur, deshalb zeigt Windows möglicherweise eine Warnung. Wenn du willst, kannst du es wie unten beschrieben selbst kompilieren.
 
+## Mac mit Intel-Chip: fertiges Programm
+
+Lade die Zip-Datei für Intel-Macs aus der [neuesten Version](https://github.com/mtmattia/pokecursor/releases/latest) herunter (macOS 12 oder neuer), entpacke sie und öffne `PokeCursor`: Eine Installation ist nicht nötig. Das Symbol ist oben rechts in der Menüleiste.
+
+Die App ist nicht mit einem Apple-Konto signiert: Falls macOS sie blockiert, gehe zu **Systemeinstellungen → Datenschutz & Sicherheit** und wähle **Dennoch öffnen**. Damit sich die Pfoten beim Schreiben bewegen, ist auch die Berechtigung **Eingabeüberwachung** nötig.
+
+Deine `.bin`-Dateien kommen in den Ordner `modelli` daneben. Falls die Figuren nicht im Menü erscheinen, lege sie in `~/Library/Application Support/PokeCursor/modelli`.
+
 ## Das Programm kompilieren
 
-Für Mac und Linux gibt es kein fertiges Programm: Es muss auf dem eigenen Computer kompiliert werden.
+Für Macs mit Apple-Chip und für Linux gibt es kein fertiges Programm: Es muss auf dem eigenen Computer kompiliert werden.
 
 ### 1. Den Code herunterladen
 
@@ -89,7 +97,7 @@ Du brauchst das [.NET 10 SDK](https://dotnet.microsoft.com/download) und Python 
    python3 mac.py
    ```
 
-2. Kompiliere beide Versionen (`bundle.py` braucht sie beide):
+2. Kompiliere beide Versionen oder nur die für deinen Mac:
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ Du brauchst das [.NET 10 SDK](https://dotnet.microsoft.com/download) und Python 
 
 Die App ist nicht mit einem Apple-Konto signiert: Falls macOS sie blockiert, gehe zu **Systemeinstellungen → Datenschutz & Sicherheit** und wähle **Dennoch öffnen**. Damit sich die Pfoten beim Schreiben bewegen, ist auch die Berechtigung **Eingabeüberwachung** nötig.
 
-Die Mac-Version wurde noch nicht auf einem echten Mac ausprobiert.
+Die Intel-Version wurde auf einem echten Mac mit macOS 13 ausprobiert. Die Version für Apple-Chips wurde noch nicht ausprobiert.
 
 ### 3c. Linux mit KDE
 

@@ -42,9 +42,17 @@ Al principio solo está el gato, porque el programa no contiene modelos. Para a�
 
 El programa no tiene firma digital, así que Windows podría mostrar un aviso. Si lo prefieres, puedes compilarlo tú mismo como se explica más abajo.
 
+## Mac con chip Intel: programa listo para usar
+
+Descarga el zip para Mac Intel de la [última versión](https://github.com/mtmattia/pokecursor/releases/latest) (macOS 12 o posterior), extráelo y abre `PokeCursor`: no hay que instalar nada. El icono está en la barra de menús, arriba a la derecha.
+
+La aplicación no está firmada con una cuenta de Apple: si macOS la bloquea, ve a **Ajustes del Sistema → Privacidad y seguridad** y elige **Abrir igualmente**. Para que las patas se muevan cuando escribes también hace falta el permiso **Monitorización de entrada**.
+
+Tus archivos `.bin` van en la carpeta `modelli` que está al lado. Si los personajes no aparecen en el menú, ponlos en `~/Library/Application Support/PokeCursor/modelli`.
+
 ## Cómo compilar el programa
 
-Para Mac y Linux no hay un programa listo para usar: hay que compilarlo en tu propio ordenador.
+Para los Mac con chip de Apple y para Linux no hay un programa listo para usar: hay que compilarlo en tu propio ordenador.
 
 ### 1. Descargar el código
 
@@ -89,7 +97,7 @@ Necesitas el [SDK de .NET 10](https://dotnet.microsoft.com/download) y Python 3 
    python3 mac.py
    ```
 
-2. Compila las dos versiones (`bundle.py` necesita ambas):
+2. Compila las dos versiones, o solo la de tu Mac:
 
    ```sh
    dotnet publish app.csproj -c Release -r osx-arm64 -o pub/arm64
@@ -106,7 +114,7 @@ Necesitas el [SDK de .NET 10](https://dotnet.microsoft.com/download) y Python 3 
 
 La aplicación no está firmada con una cuenta de Apple: si macOS la bloquea, ve a **Ajustes del Sistema → Privacidad y seguridad** y elige **Abrir igualmente**. Para que las patas se muevan cuando escribes también hace falta el permiso **Monitorización de entrada**.
 
-La versión para Mac todavía no se ha probado en un Mac real.
+La versión Intel se ha probado en un Mac real con macOS 13. La versión para chip de Apple todavía no se ha probado.
 
 ### 3c. Linux con KDE
 
